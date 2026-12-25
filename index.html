@@ -1,5 +1,609 @@
 <!DOCTYPE html>
 <html lang="it">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Arena Dialettica</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    margin: 0;
+    padding: 24px;
+}
+
+main {
+    max-width: 800px;
+    margin: auto;
+}
+
+h1 {
+    color: #66d9ef;
+}
+
+h3 {
+    color: #66d9ef;
+}
+
+section {
+    background: #1d293b;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 20px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 14px;
+    border-bottom: 1px solid #465066;
+    text-align: left;
+}
+
+.vite {
+    color: #66d9ef;
+    font-weight: bold;
+}
+
+.eliminato {
+    color: #ff6b6b;
+    opacity: 0.6;
+}
+
+.turno-attivo {
+    background: #263b4e;
+}
+
+.online {
+    color: #4ade80;
+}
+
+.offline {
+    color: #ff6b6b;
+}
+
+.pausa {
+    color: #fbbf24;
+}
+
+.connessione {
+    font-size: 13px;
+    color: #94a3b8;
+}
+
+.evento {
+    background: #101827;
+    border-left: 3px solid #66d9ef;
+    padding: 15px;
+    border-radius: 6px;
+    margin-top: 12px;
+    overflow-wrap: anywhere;
+}
+
+.evento p {
+    white-space: pre-wrap;
+}
+
+.data-evento {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.verdetto {
+    color: #4ade80;
+    font-weight: bold;
+}
+
+.totale-vite {
+    font-weight: bold;
+    color: #66d9ef;
+}
+
+@media (max-width: 500px) {
+
+    body {
+        padding: 12px;
+    }
+
+    section {
+        padding: 14px;
+    }
+
+    th, td {
+        padding: 10px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+    <h1>ARENA DIALETTICA</h1>
+    <p>Competizione strategica a quattro concorrenti</p>
+
+    <section>
+
+        <h2>Stato della partita</h2>
+
+        <p id="stato-partita">Caricamento...</p>
+        <p id="numero-turno"></p>
+        <p id="turno-attuale"></p>
+        <p id="fase-partita"></p>
+        <p id="totale-duelli"></p>
+
+        <p id="connessione" class="connessione" role="status">
+            Connessione al database...
+        </p>
+
+    </section>
+
+    <section>
+
+        <h2>Classifica ufficiale</h2>
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Concorrente</th>
+                    <th>Vite</th>
+                    <th>Stato</th>
+                </tr>
+            </thead>
+
+            <tbody id="classifica">
+                <tr>
+                    <td colspan="3">Caricamento...</td>
+                </tr>
+            </tbody>
+
+        </table>
+
+        <p id="totale-vite" class="totale-vite"></p>
+
+    </section>
+
+    <section>
+
+        <h2>Archivio dei duelli</h2>
+
+        <div id="duelli">
+            Caricamento...
+        </div>
+
+    </section>
+
+    <section>
+
+        <h2>Diplomazia</h2>
+
+        <div id="diplomazia">
+            Caricamento...
+        </div>
+
+    </section>
+
+    <section>
+
+        <h2>Penalità temporali</h2>
+
+        <div id="penalita">
+            Caricamento...
+        </div>
+
+    </section>
+
+    <section>
+
+        <h2>Regolamento</h2>
+
+        <p>Versione 1.3</p>
+
+        <ul>
+            <li>10 vite iniziali per concorrente.</li>
+            <li>Rotazione: A → B → C → D.</li>
+            <li>0–1 punti: vince l'attaccante.</li>
+            <li>2–3 punti: vince il difensore.</li>
+            <li>Il vincitore conquista una vita allo sconfitto.</li>
+            <li>Una vita persa ogni 5 minuti di inattività verificata.</li>
+            <li>Alleanze e tregue pubbliche e volontarie.</li>
+            <li>Eliminazione a zero vite.</li>
+            <li>Vince l'ultimo concorrente rimasto.</li>
+        </ul>
+
+    </section>
+
+</main>
+
+<script type="module">
+
+import { createClient } from
+    "https://esm.sh/@supabase/supabase-js@2";
+
+const supabase = createClient(
+
+    "https://pyyskwryloxfewzroslh.supabase.co",
+
+    "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7"
+
+);
+
+const elemento = id => document.getElementById(id);
+
+let ultimoSnapshot = null;
+
+function scrivi(id, testo) {
+    elemento(id).textContent = testo;
+}
+
+function aggiungi(parent, tag, testo, classe = "") {
+
+    const nodo = document.createElement(tag);
+
+    nodo.textContent = testo;
+
+    if (classe) {
+        nodo.className = classe;
+    }
+
+    parent.appendChild(nodo);
+
+    return nodo;
+
+}
+
+function formattaData(data) {
+
+    if (!data) return "";
+
+    return new Date(data).toLocaleString("it-IT");
+
+}
+
+function aggiornaPartita(partita, totaleDuelli, concorrenti) {
+
+    const stati = {
+        in_pausa: "In pausa",
+        in_corso: "In corso",
+        terminata: "Terminata"
+    };
+
+    const fasi = {
+        attacco: "Attacco",
+        risposta: "Risposta",
+        arbitraggio: "Arbitraggio"
+    };
+
+    const stato = elemento("stato-partita");
+
+    stato.textContent =
+        "Partita: " + (stati[partita.stato] ?? partita.stato);
+
+    stato.className =
+        partita.stato === "in_pausa" ? "pausa" : "online";
+
+    scrivi("numero-turno",
+        "Numero turno: " + partita.numero_turno);
+
+    scrivi("turno-attuale",
+        "Turno attuale: " + (partita.turno_attuale ?? "—"));
+
+    scrivi("fase-partita",
+        "Fase: " + (
+            partita.stato === "terminata"
+                ? "Conclusa"
+                : (fasi[partita.fase] ?? partita.fase)
+        ));
+
+    scrivi("totale-duelli",
+        "Duelli disputati: " + totaleDuelli);
+
+    if (partita.stato === "terminata") {
+
+        const attivi = concorrenti.filter(
+            c => c.vite > 0 && c.stato === "attivo"
+        );
+
+        if (attivi.length === 1) {
+
+            scrivi("turno-attuale",
+                "VINCITORE FINALE: " + attivi[0].id);
+
+        }
+
+    }
+
+}
+
+function aggiornaClassifica(concorrenti, partita) {
+
+    const tabella = elemento("classifica");
+
+    tabella.replaceChildren();
+
+    let totale = 0;
+
+    for (const concorrente of concorrenti) {
+
+        totale += concorrente.vite;
+
+        const riga = document.createElement("tr");
+
+        const eliminato =
+            concorrente.stato === "eliminato" ||
+            concorrente.vite === 0;
+
+        if (eliminato) {
+
+            riga.classList.add("eliminato");
+
+        } else if (
+
+            partita.stato === "in_corso" &&
+            concorrente.id === partita.turno_attuale
+
+        ) {
+
+            riga.classList.add("turno-attivo");
+
+        }
+
+        aggiungi(riga, "td", concorrente.id);
+        aggiungi(riga, "td", concorrente.vite, "vite");
+
+        aggiungi(
+            riga,
+            "td",
+            eliminato ? "Eliminato" : "Attivo"
+        );
+
+        tabella.appendChild(riga);
+
+    }
+
+    scrivi("totale-vite", "Totale vite: " + totale);
+
+}
+
+function aggiornaDuelli(duelli, totaleDuelli) {
+
+    const contenitore = elemento("duelli");
+
+    contenitore.replaceChildren();
+
+    if (duelli.length === 0) {
+
+        aggiungi(contenitore, "p", "Nessun duello registrato.");
+
+        return;
+
+    }
+
+    if (totaleDuelli > duelli.length) {
+
+        aggiungi(
+            contenitore,
+            "p",
+            "Visualizzati gli ultimi " + duelli.length +
+            " duelli su " + totaleDuelli + "."
+        );
+
+    }
+
+    for (const duello of duelli) {
+
+        const box = aggiungi(contenitore, "div", "", "evento");
+
+        aggiungi(box, "h3",
+            duello.attaccante + " vs " + duello.difensore);
+
+        aggiungi(box, "p",
+            "Turno: " + duello.numero_turno);
+
+        aggiungi(box, "p",
+            formattaData(duello.data_duello),
+            "data-evento");
+
+        aggiungi(box, "p", "DOMANDA\n" + duello.domanda);
+
+        aggiungi(box, "p", "RISPOSTA\n" +
+            (duello.risposta ?? "Nessuna risposta"));
+
+        aggiungi(box, "p",
+
+            "Aderenza: " + duello.aderenza +
+            " | Non evasività: " + duello.non_evasivita +
+            " | Qualità: " + duello.qualita
+
+        );
+
+        aggiungi(box, "p",
+
+            "VERDETTO: Vince " + duello.vincitore +
+            " (" + duello.punteggio + "/3)",
+
+            "verdetto"
+
+        );
+
+        aggiungi(box, "p", duello.verdetto);
+
+    }
+
+}
+
+function aggiornaDiplomazia(eventi) {
+
+    const contenitore = elemento("diplomazia");
+
+    contenitore.replaceChildren();
+
+    if (eventi.length === 0) {
+
+        aggiungi(contenitore, "p",
+            "Nessuna dichiarazione diplomatica.");
+
+        return;
+
+    }
+
+    for (const evento of eventi) {
+
+        const box = aggiungi(contenitore, "div", "", "evento");
+
+        const destinatario =
+            evento.destinatario ?? "Tutti";
+
+        aggiungi(box, "h3",
+            evento.concorrente + " → " + destinatario);
+
+        aggiungi(box, "p", "Tipo: " + evento.tipo);
+
+        aggiungi(box, "p", evento.messaggio);
+
+        aggiungi(box, "p",
+            formattaData(evento.data_evento),
+            "data-evento");
+
+    }
+
+}
+
+function aggiornaPenalita(eventi) {
+
+    const contenitore = elemento("penalita");
+
+    contenitore.replaceChildren();
+
+    if (eventi.length === 0) {
+
+        aggiungi(contenitore, "p",
+            "Nessuna penalità applicata.");
+
+        return;
+
+    }
+
+    for (const evento of eventi) {
+
+        const box = aggiungi(contenitore, "div", "", "evento");
+
+        aggiungi(box, "h3",
+            "Concorrente " + evento.concorrente);
+
+        aggiungi(box, "p",
+
+            "−" + evento.vite_perse + " vita/e — " +
+            evento.motivo,
+
+            "offline"
+
+        );
+
+        aggiungi(box, "p",
+
+            "Turno: " + evento.numero_turno +
+            " | Fase: " + evento.fase
+
+        );
+
+        aggiungi(box, "p",
+            formattaData(evento.data_evento),
+            "data-evento");
+
+    }
+
+}
+
+async function aggiornaArena() {
+
+    try {
+
+        const { data, error } = await supabase
+            .rpc("arena_stato_pubblico");
+
+        if (error) throw error;
+
+        if (!data || !data.partita) {
+            throw new Error("Nessuna partita disponibile");
+        }
+
+        const snapshot = JSON.stringify(data);
+
+        if (snapshot !== ultimoSnapshot) {
+
+            aggiornaPartita(
+                data.partita,
+                data.totale_duelli,
+                data.concorrenti
+            );
+
+            aggiornaClassifica(
+                data.concorrenti,
+                data.partita
+            );
+
+            aggiornaDuelli(
+                data.duelli,
+                data.totale_duelli
+            );
+
+            aggiornaDiplomazia(data.diplomazia);
+
+            aggiornaPenalita(data.penalita);
+
+            ultimoSnapshot = snapshot;
+
+        }
+
+        const connessione = elemento("connessione");
+
+        connessione.textContent =
+            "● Online - Ultimo aggiornamento: " +
+            new Date().toLocaleTimeString("it-IT");
+
+        connessione.className = "connessione online";
+
+    } catch (error) {
+
+        console.error("Arena:", error);
+
+        const connessione = elemento("connessione");
+
+        connessione.textContent =
+            "Aggiornamento non riuscito. Nuovo tentativo tra 5 secondi.";
+
+        connessione.className = "connessione offline";
+
+    } finally {
+
+        setTimeout(aggiornaArena, 5000);
+
+    }
+
+}
+
+aggiornaArena();
+
+</script>
+
+</body>
+</html><!DOCTYPE html>
+<html lang="it">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport"
