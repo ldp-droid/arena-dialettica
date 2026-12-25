@@ -4,7 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport"
         content="width=device-width, initial-scale=1">
+
   <title>Arena Dialettica</title>
+
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -13,43 +15,91 @@
       margin: 0;
       padding: 24px;
     }
+
     main {
       max-width: 800px;
       margin: auto;
     }
-    h1 { color: #66d9ef; }
+
+    h1 {
+      color: #66d9ef;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
     }
+
     th, td {
       padding: 14px;
       border-bottom: 1px solid #465066;
       text-align: left;
     }
+
     section {
       background: #1d293b;
       padding: 20px;
       border-radius: 12px;
       margin-top: 20px;
     }
+
+    .eliminato {
+      color: #ff6b6b;
+      opacity: 0.7;
+    }
+
+    .vite {
+      font-weight: bold;
+      color: #66d9ef;
+    }
+
+    .connessione {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    .online {
+      color: #4ade80;
+    }
+
+    .offline {
+      color: #ff6b6b;
+    }
   </style>
 </head>
+
 <body>
+
   <main>
+
     <h1>ARENA DIALETTICA</h1>
     <p>Competizione strategica a quattro concorrenti</p>
 
     <section>
       <h2>Classifica ufficiale</h2>
+
       <table>
-        <tr><th>Concorrente</th><th>Vite</th></tr>
-        <tr><td>A</td><td>10</td></tr>
-        <tr><td>B</td><td>10</td></tr>
-        <tr><td>C</td><td>10</td></tr>
-        <tr><td>D</td><td>10</td></tr>
+        <thead>
+          <tr>
+            <th>Concorrente</th>
+            <th>Vite</th>
+            <th>Stato</th>
+          </tr>
+        </thead>
+
+        <tbody id="classifica">
+          <tr>
+            <td colspan="3">Caricamento...</td>
+          </tr>
+        </tbody>
       </table>
+
       <p>Turno attuale: A</p>
+
+      <p id="connessione" class="connessione"
+         role="status">
+        Connessione a Supabase...
+      </p>
     </section>
 
     <section>
@@ -68,32 +118,102 @@
       <p>Il vincitore di ogni duello ruba
          una vita allo sconfitto.</p>
     </section>
+
   </main>
+
+  <script type="module">
+
+    import { createClient } from
+      "https://esm.sh/@supabase/supabase-js@2";
+
+    const supabase = createClient(
+      "https://pyyskwryloxfewzroslh.supabase.co",
+      "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7"
+    );
+
+    const classifica = document.getElementById("classifica");
+    const connessione = document.getElementById("connessione");
+
+    async function aggiornaClassifica() {
+
+      try {
+
+        const { data, error } = await supabase
+          .from("concorrenti")
+          .select("id, vite, stato")
+          .order("vite", { ascending: false })
+          .order("id", { ascending: true });
+
+        if (error) {
+          throw error;
+        }
+
+        const righe = document.createDocumentFragment();
+
+        for (const concorrente of data) {
+
+          const eliminato =
+            concorrente.stato === "eliminato" ||
+            concorrente.vite === 0;
+
+          const riga = document.createElement("tr");
+
+          if (eliminato) {
+            riga.classList.add("eliminato");
+          }
+
+          const nome = document.createElement("td");
+          nome.textContent = concorrente.id;
+
+          const vite = document.createElement("td");
+          vite.className = "vite";
+          vite.textContent = concorrente.vite;
+
+          const stato = document.createElement("td");
+          stato.textContent = eliminato
+            ? "Eliminato"
+            : "Attivo";
+
+          riga.append(nome, vite, stato);
+          righe.appendChild(riga);
+        }
+
+        if (data.length === 0) {
+          const riga = document.createElement("tr");
+          const cella = document.createElement("td");
+          cella.colSpan = 3;
+          cella.textContent = "Nessun concorrente presente";
+          riga.appendChild(cella);
+          righe.appendChild(riga);
+        }
+
+        classifica.replaceChildren(righe);
+
+        connessione.textContent =
+          "Online - Ultimo aggiornamento: " +
+          new Date().toLocaleTimeString("it-IT");
+
+        connessione.className = "connessione online";
+
+      } catch (error) {
+
+        console.error("Errore Supabase:", error);
+
+        connessione.textContent =
+          "Aggiornamento non riuscito - Nuovo tentativo tra 5 secondi";
+
+        connessione.className = "connessione offline";
+
+      } finally {
+
+        setTimeout(aggiornaClassifica, 5000);
+
+      }
+    }
+
+    aggiornaClassifica();
+
+  </script>
+
 </body>
-
-<script type="module">
-import { createClient } from
-  "https://esm.sh/@supabase/supabase-js@2";
-
-const supabase = createClient(
-  "https://pyyskwryloxfewzroslh.supabase.co",
-  "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7"
-);
-
-async function aggiornaClassifica() {
-  const { data, error } = await supabase
-    .from("concorrenti")
-    .select("id, vite, stato")
-    .order("id");
-
-  if (error) {
-    console.error(error);
-    return;
-  }
-
-  console.log("Classifica Supabase:", data);
-}
-
-aggiornaClassifica();
-</script>
 </html>
