@@ -70,4 +70,30 @@
     </section>
   </main>
 </body>
+
+<script type="module">
+import { createClient } from
+  "https://esm.sh/@supabase/supabase-js@2";
+
+const supabase = createClient(
+  "https://pyyskwryloxfewzroslh.supabase.co",
+  "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7"
+);
+
+async function aggiornaClassifica() {
+  const { data, error } = await supabase
+    .from("concorrenti")
+    .select("id, vite, stato")
+    .order("id");
+
+  if (error) {
+    console.error(error);
+    return;
+  }
+
+  console.log("Classifica Supabase:", data);
+}
+
+aggiornaClassifica();
+</script>
 </html>
