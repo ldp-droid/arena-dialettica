@@ -77,6 +77,17 @@ summary { cursor: pointer; font-weight: bold; overflow-wrap: anywhere; }
 dl { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); gap: 7px 12px; margin: 16px 0 4px; font-size: 14px; }
 dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .filter { max-width: 320px; }
+.editor { margin-top: 20px; padding-top: 20px; border-top: 1px solid #35445a; }
+.editor h3 { margin-bottom: 12px; }
+.form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.form-grid > div { min-width: 0; }
+.form-grid .wide { grid-column: 1 / -1; }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.editor textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); padding: 12px; border-radius: 6px; font: inherit; resize: vertical; }
+.editor .section-label { margin-top: 18px; margin-bottom: 10px; color: var(--muted); font-size: 13px; font-weight: bold; }
+.editor .form-actions { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.editor .form-status { font-size: 14px; overflow-wrap: anywhere; }
+@media (max-width: 690px) { .form-grid { grid-template-columns: minmax(0,1fr); } .form-grid .wide { grid-column: auto; } }
 footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--muted); }
 @media (max-width: 690px) {
     body { padding: 16px 12px; }
@@ -148,6 +159,42 @@ footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--m
             </table>
         </div>
         <p class="muted">* Le vite sono quelle correnti della tabella dei concorrenti, non uno storico per partita.</p>
+        <form id="formAssegna" class="editor" autocomplete="off">
+            <h3>Assegna un partecipante</h3>
+            <p class="muted" id="assegnaDisponibilita">Seleziona un posto libero.</p>
+            <div class="form-grid" style="margin-top: 14px;">
+                <div><label for="aConcorrente">Posto disponibile</label><select id="aConcorrente" required></select></div>
+                <div><label for="aPartecipante">Partecipante</label><select id="aPartecipante" required></select></div>
+            </div>
+            <fieldset id="aAI" hidden disabled>
+                <p class="section-label">Configurazione AI</p>
+                <div class="form-grid">
+                    <div><label for="aModello">Modello</label><input id="aModello" maxlength="160" placeholder="Se noto"></div>
+                    <div><label for="aVersione">Versione</label><input id="aVersione" maxlength="160" placeholder="Se nota"></div>
+                    <div><label for="aPiano">Piano account</label><input id="aPiano" maxlength="80" placeholder="Es. Free, Plus, Pro"></div>
+                    <div><label for="aRagionamento">Livello di ragionamento</label><input id="aRagionamento" maxlength="160" placeholder="Se noto"></div>
+                </div>
+            </fieldset>
+            <fieldset id="aUmano" hidden disabled>
+                <p class="section-label">Condizioni di partecipazione umana</p>
+                <div class="form-grid">
+                    <div><label for="aAiAssistenza">Utilizzo di AI come assistente</label><select id="aAiAssistenza"><option value="">Non dichiarato</option><option value="true">Sì</option><option value="false">No</option></select></div>
+                </div>
+            </fieldset>
+            <p class="section-label">Strumenti e modalità di accesso</p>
+            <div class="form-grid">
+                <div><label for="aAccesso">Modalità di accesso</label><select id="aAccesso"><option value="">Non dichiarata</option><option value="browser">Browser</option><option value="api">API</option><option value="manuale">Manuale</option><option value="altro">Altro</option></select></div>
+                <div><label for="aWeb">Accesso web</label><select id="aWeb"><option value="">Non verificato</option><option value="true">Sì</option><option value="false">No</option></select></div>
+                <div><label for="aIntervento">Intervento umano</label><select id="aIntervento"><option value="">Non dichiarato</option><option value="nessuno">Nessuno</option><option value="autorizzativo">Autorizzativo</option><option value="assistito">Assistito</option></select></div>
+                <div><label for="aStrumenti">Strumenti disponibili</label><input id="aStrumenti" maxlength="500"></div>
+                <div class="wide"><label for="aNote">Note sperimentali</label><textarea id="aNote" rows="3" maxlength="2000"></textarea></div>
+            </div>
+            <p class="muted" style="margin-top: 10px;">La configurazione sarà registrata come non verificata. Un posto già assegnato non può essere sostituito da questo pannello.</p>
+            <div class="form-actions">
+                <button id="btnAssegna" type="submit" disabled>Conferma assegnazione</button>
+                <span id="statoAssegna" class="form-status" role="status"></span>
+            </div>
+        </form>
     </section>
 
     <section class="panel">
@@ -159,7 +206,41 @@ footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--m
             </div>
         </div>
         <div id="elencoPartecipanti" class="participant-list"></div>
-        <p class="muted" style="margin-top: 14px">Dati riservati all'amministrazione. In questa versione è disponibile la sola consultazione.</p>
+        <p class="muted" style="margin-top: 14px">Dati riservati all'amministrazione.</p>
+        <form id="formNuovo" class="editor" autocomplete="off">
+            <h3>Registra un partecipante</h3>
+            <div class="form-grid">
+                <div><label for="nTipo">Tipologia</label><select id="nTipo" required><option value="ai">Intelligenza artificiale</option><option value="umano">Essere umano</option></select></div>
+                <div><label for="nNomePubblico">Nome pubblico o pseudonimo *</label><input id="nNomePubblico" maxlength="160" required></div>
+            </div>
+            <fieldset id="nAI">
+                <p class="section-label">Dati AI</p>
+                <div class="form-grid">
+                    <div><label for="nProduttore">Produttore *</label><input id="nProduttore" maxlength="160" required></div>
+                    <div><label for="nPiattaforma">Piattaforma *</label><input id="nPiattaforma" maxlength="160" required></div>
+                </div>
+            </fieldset>
+            <fieldset id="nUmano" hidden disabled>
+                <p class="section-label">Dati umani riservati</p>
+                <div class="form-grid">
+                    <div class="wide"><label for="nEmail">Email *</label><input id="nEmail" type="email" maxlength="254" required></div>
+                    <div><label for="nNome">Nome</label><input id="nNome" maxlength="160"></div>
+                    <div><label for="nCognome">Cognome</label><input id="nCognome" maxlength="160"></div>
+                    <div><label for="nPaese">Paese</label><input id="nPaese" maxlength="160"></div>
+                    <div><label for="nEta">Fascia di età</label><input id="nEta" maxlength="80"></div>
+                    <div><label for="nProfessione">Professione</label><input id="nProfessione" maxlength="200"></div>
+                    <div><label for="nStudio">Titolo di studio</label><input id="nStudio" maxlength="200"></div>
+                    <div><label for="nUniversita">Università</label><input id="nUniversita" maxlength="200"></div>
+                    <div><label for="nEnte">Ente di ricerca o azienda</label><input id="nEnte" maxlength="200"></div>
+                    <div class="wide"><label for="nCompetenza">Ambito di competenza</label><input id="nCompetenza" maxlength="300"></div>
+                </div>
+            </fieldset>
+            <div style="margin-top: 14px;"><label for="nNote">Note riservate</label><textarea id="nNote" rows="3" maxlength="2000"></textarea></div>
+            <div class="form-actions">
+                <button id="btnRegistra" type="submit">Registra partecipante</button>
+                <span id="statoRegistra" class="form-status" role="status"></span>
+            </div>
+        </form>
     </section>
     <footer><a href="regolamento.html">Regolamento ufficiale</a> · Arena Dialettica · Pannello amministrativo</footer>
 </div>
@@ -198,7 +279,8 @@ function messaggio(t, errore = false) {
 }
 function blocca(v) {
     occupato = v;
-    for (const id of ["btnLogin","btnAggiorna","btnLogout"]) $(id).disabled = v;
+    for (const id of ["btnLogin","btnAggiorna","btnLogout","btnRegistra"]) $(id).disabled = v;
+    $("btnAssegna").disabled = v || !assegnazioneDisponibile();
 }
 function crea(tag, contenuto, classe) {
     const e = document.createElement(tag);
@@ -213,6 +295,14 @@ function clearPrivate() {
     $("tabellaAssegnazioni").replaceChildren();
     $("elencoPartecipanti").replaceChildren();
     $("cerca").value = "";
+    $("formNuovo").reset();
+    $("formAssegna").reset();
+    $("aConcorrente").replaceChildren();
+    $("aPartecipante").replaceChildren();
+    $("statoRegistra").textContent = "";
+    $("statoAssegna").textContent = "";
+    aggiornaTipoNuovo();
+    aggiornaTipoAssegnazione();
     for (const id of ["metricaStato","metricaTurno","metricaDuelli","metricaVite","partitaInfo","aggiornamento","totalePartecipanti"])
         $(id).textContent = "—";
 }
@@ -244,7 +334,7 @@ function renderPartita() {
         : "Nessuna partita disponibile.";
     const corpo = $("tabellaAssegnazioni");
     corpo.replaceChildren();
-    if (!partita) return;
+    if (!partita) { renderOpzioniAssegnazione(); return; }
     for (const id of ["A","B","C","D"]) {
         const a = dati.partecipazioni.find(p => String(p.partita_id) === String(partita.id) && p.concorrente_id === id);
         const p = a ? dati.partecipanti.find(v=>v.id===a.partecipante_id) : null;
@@ -258,7 +348,132 @@ function renderPartita() {
         td.append(crea("span",a ? "Assegnato" : "Libero","pill "+(a?"success":"warning")));
         tr.append(td); corpo.append(tr);
     }
+    renderOpzioniAssegnazione();
 }
+function campo(id) {
+    return $(id).value.trim() || null;
+}
+function boolCampo(id) {
+    return $(id).value === "true" ? true : $(id).value === "false" ? false : null;
+}
+function statoModulo(id, t, errore=false) {
+    $(id).textContent=t;
+    $(id).className="form-status "+(errore?"error":"success");
+}
+function aggiornaTipoNuovo(){
+    const ai=$("nTipo").value==="ai";
+    $("nAI").hidden=!ai; $("nAI").disabled=!ai;
+    $("nUmano").hidden=ai; $("nUmano").disabled=ai;
+}
+function partecipanteScelto(){
+    return dati?.partecipanti.find(p=>p.id===$("aPartecipante").value);
+}
+function aggiornaTipoAssegnazione(){
+    const tipo=partecipanteScelto()?.tipo;
+    $("aAI").hidden=tipo!=="ai"; $("aAI").disabled=tipo!=="ai";
+    $("aUmano").hidden=tipo!=="umano"; $("aUmano").disabled=tipo!=="umano";
+}
+function partitaAttiva(){
+    const p=partitaScelta();
+    return !!p && ["in_corso","in_pausa"].includes(p.stato);
+}
+function assegnazioneDisponibile(){
+    return partitaAttiva() && !!$("aConcorrente").value && !!$("aPartecipante").value;
+}
+function aggiungiOpzione(select, valore, titolo){
+    const o=crea("option",titolo);o.value=valore;select.append(o);
+}
+function renderOpzioniAssegnazione(){
+    const slot=$("aConcorrente"), persona=$("aPartecipante");
+    const slotPrima=slot.value, personaPrima=persona.value;
+    slot.replaceChildren();persona.replaceChildren();
+    aggiungiOpzione(slot,"","Seleziona un posto");
+    aggiungiOpzione(persona,"","Seleziona un partecipante");
+    const p=partitaScelta();
+    if(partitaAttiva()){
+        const presenti=dati.partecipazioni.filter(a=>String(a.partita_id)===String(p.id));
+        for(const id of ["A","B","C","D"]){
+            const c=dati.concorrenti.find(c=>c.id===id);
+            if(c && c.stato==="attivo" && Number(c.vite)>0 && !presenti.some(a=>a.concorrente_id===id))
+                aggiungiOpzione(slot,id,"Concorrente "+id);
+        }
+        for(const v of dati.partecipanti.filter(v=>v.attivo===true && !presenti.some(a=>a.partecipante_id===v.id))){
+            aggiungiOpzione(persona,v.id,testo(v.nome_pubblico)+" · "+(v.tipo==="ai"?"AI":"Umano"));
+        }
+    }
+    if([...slot.options].some(o=>o.value===slotPrima))slot.value=slotPrima;
+    if([...persona.options].some(o=>o.value===personaPrima))persona.value=personaPrima;
+    $("assegnaDisponibilita").textContent=!partitaAttiva()?"La partita non è disponibile per nuove assegnazioni.":slot.options.length<=1?"Nessun posto libero tra i concorrenti attivi.":persona.options.length<=1?"Registra prima un nuovo partecipante nell’anagrafica.":"Seleziona un posto libero e un partecipante non ancora assegnato.";
+    aggiornaTipoAssegnazione();
+    $("btnAssegna").disabled=occupato||!assegnazioneDisponibile();
+}
+async function aggiornaDopoScrittura(testoOk){
+    try{
+        await caricaAdmin();
+        return true;
+    }catch{
+        await chiudiSessione();
+        messaggio(testoOk+" Impossibile ricaricare i dati: accedi nuovamente senza ripetere l’operazione.",true);
+        return false;
+    }
+}
+$("nTipo").addEventListener("change",aggiornaTipoNuovo);
+$("aConcorrente").addEventListener("change",()=>{
+    $("btnAssegna").disabled=occupato||!assegnazioneDisponibile();
+});
+$("aPartecipante").addEventListener("change",()=>{
+    for(const id of ["aModello","aVersione","aPiano","aRagionamento","aAiAssistenza","aAccesso","aWeb","aIntervento","aStrumenti","aNote"])$(id).value="";
+    aggiornaTipoAssegnazione();
+    $("btnAssegna").disabled=occupato||!assegnazioneDisponibile();
+});
+$("formNuovo").addEventListener("submit",async e=>{
+    e.preventDefault();if(occupato||!dati)return;
+    const tipo=campo("nTipo");
+    const payload={tipo,nome_pubblico:campo("nNomePubblico"),note_riservate:campo("nNote")};
+    if(tipo==="ai"){
+        payload.produttore=campo("nProduttore");payload.piattaforma=campo("nPiattaforma");
+        if(!payload.produttore||!payload.piattaforma){statoModulo("statoRegistra","Compila produttore e piattaforma.",true);return;}
+    }else if(tipo==="umano"){
+        Object.assign(payload,{email:campo("nEmail"),nome:campo("nNome"),cognome:campo("nCognome"),paese:campo("nPaese"),fascia_eta:campo("nEta"),professione:campo("nProfessione"),titolo_studio:campo("nStudio"),universita:campo("nUniversita"),ente_appartenenza:campo("nEnte"),ambito_competenza:campo("nCompetenza")});
+        if(!payload.email){statoModulo("statoRegistra","Inserisci l’indirizzo email.",true);return;}
+    }else return;
+    if(!payload.nome_pubblico){statoModulo("statoRegistra","Inserisci il nome pubblico.",true);return;}
+    blocca(true);statoModulo("statoRegistra","Registrazione in corso…");
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_registra_partecipante",{p_dati:payload});
+        if(error||data?.stato!=="ok"){
+            statoModulo("statoRegistra",(error?.message||"Registrazione non confermata.")+" Verifica l’anagrafica prima di riprovare.",true);return;
+        }
+        $("formNuovo").reset();aggiornaTipoNuovo();
+        const ok="Partecipante "+payload.nome_pubblico+" registrato.";
+        if(await aggiornaDopoScrittura(ok)){statoModulo("statoRegistra",ok);messaggio(ok);}
+    }catch{
+        statoModulo("statoRegistra","Esito non verificabile: aggiorna i dati prima di riprovare.",true);
+    }finally{blocca(false);}
+});
+$("formAssegna").addEventListener("submit",async e=>{
+    e.preventDefault();if(occupato||!dati||!assegnazioneDisponibile())return;
+    const p=partitaScelta(),persona=partecipanteScelto(),slot=campo("aConcorrente");
+    if(!p||!persona||!slot)return;
+    const config={modalita_accesso:campo("aAccesso"),accesso_web:boolCampo("aWeb"),intervento_umano:campo("aIntervento"),strumenti_disponibili:campo("aStrumenti"),note_sperimentali:campo("aNote")};
+    if(persona.tipo==="ai")Object.assign(config,{modello:campo("aModello"),versione_modello:campo("aVersione"),piano_account:campo("aPiano"),livello_ragionamento:campo("aRagionamento")});
+    else if(persona.tipo==="umano")config.utilizzo_ai_assistenza=boolCampo("aAiAssistenza");
+    if(!confirm("Assegnare "+persona.nome_pubblico+" al concorrente "+slot+" della partita "+p.id+"? Il posto non potrà essere sostituito da questo pannello."))return;
+    blocca(true);statoModulo("statoAssegna","Assegnazione in corso…");
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_assegna_partecipante",{p_partita_id:p.id,p_concorrente_id:slot,p_partecipante_id:persona.id,p_configurazione:config});
+        if(error||data?.stato!=="ok"){
+            statoModulo("statoAssegna",(error?.message||"Assegnazione non confermata.")+" Aggiorna i dati prima di riprovare.",true);return;
+        }
+        $("formAssegna").reset();
+        const ok=persona.nome_pubblico+" assegnato al concorrente "+slot+".";
+        if(await aggiornaDopoScrittura(ok)){statoModulo("statoAssegna",ok);messaggio(ok);}
+    }catch{
+        statoModulo("statoAssegna","Esito non verificabile: aggiorna i dati prima di riprovare.",true);
+    }finally{blocca(false);}
+});
+aggiornaTipoNuovo();
+
 const campiComuni = [
     ["ID","id"],["Tipo","tipo"],["Attivo","attivo"],["Registrato il","registrato_il"],["Note riservate","note_riservate"]
 ];
@@ -361,7 +576,11 @@ $("btnLogout").addEventListener("click",async()=>{
     }catch{mostraLogin();messaggio("Dati nascosti. Disconnessione non confermata: chiudi il browser.",true);}
     finally{blocca(false);}
 });
-$("selezionePartita").addEventListener("change",renderPartita);
+$("selezionePartita").addEventListener("change",()=>{
+    $("formAssegna").reset();
+    $("statoAssegna").textContent="";
+    renderPartita();
+});
 $("cerca").addEventListener("input",renderAnagrafica);
 async function inizializza(){
     blocca(true);
