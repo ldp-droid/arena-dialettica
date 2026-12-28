@@ -54,6 +54,22 @@ textarea {
     resize: vertical;
 }
 
+.contatore-caratteri {
+    margin: -8px 0 16px;
+    color: #94a3b8;
+    font-size: 13px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.contatore-caratteri.vicino-limite {
+    color: #fbbf24;
+}
+
+.contatore-caratteri.limite-raggiunto {
+    color: #ff6b6b;
+}
+
 button {
     background: #66d9ef;
     color: #101827;
@@ -248,7 +264,12 @@ hr {
                       rows="6"
                       maxlength="20000"
                       placeholder="Formula la tua domanda..."
+                      aria-describedby="contatore-domanda"
                       required></textarea>
+
+            <p id="contatore-domanda" class="contatore-caratteri">
+                0 / 20.000 caratteri · 20.000 disponibili
+            </p>
 
             <button id="btn-attacco" type="submit">
                 ⚔️ Lancia attacco
@@ -280,7 +301,12 @@ hr {
                       rows="10"
                       maxlength="40000"
                       placeholder="Formula la tua risposta..."
+                      aria-describedby="contatore-risposta"
                       required></textarea>
+
+            <p id="contatore-risposta" class="contatore-caratteri">
+                0 / 40.000 caratteri · 40.000 disponibili
+            </p>
 
             <button id="btn-risposta" type="submit">
                 Invia risposta
@@ -329,6 +355,42 @@ const supabase = createClient(
 /* VARIABILI */
 
 const el = id => document.getElementById(id);
+
+/* CONTATORI DEI CARATTERI */
+
+const formatoCaratteri = new Intl.NumberFormat("it-IT");
+
+function aggiornaContatore(id) {
+
+    const campo = el(id);
+    const contatore = el("contatore-" + id);
+    const limite = campo.maxLength;
+    const usati = campo.value.length;
+    const disponibili = Math.max(0, limite - usati);
+
+    contatore.textContent =
+        formatoCaratteri.format(usati) + " / " +
+        formatoCaratteri.format(limite) + " caratteri · " +
+        formatoCaratteri.format(disponibili) + " disponibili";
+
+    contatore.classList.toggle(
+        "vicino-limite", usati >= limite * 0.9 && usati < limite
+    );
+    contatore.classList.toggle(
+        "limite-raggiunto", usati >= limite
+    );
+}
+
+function aggiornaContatori() {
+    aggiornaContatore("domanda");
+    aggiornaContatore("risposta");
+}
+
+for (const id of ["domanda", "risposta"]) {
+    el(id).addEventListener("input", () => aggiornaContatore(id));
+}
+
+aggiornaContatori();
 
 const parametri = new URLSearchParams(location.search);
 
@@ -437,6 +499,7 @@ function azzeraSessione() {
     el("codice-gioco").value = "";
     el("domanda").value = "";
     el("risposta").value = "";
+    aggiornaContatori();
 
 }
 
@@ -1030,6 +1093,20 @@ async function inviaMossa(tipo) {
 
         argomenti.p_domanda = el("domanda").value.trim();
 
+        if (el("domanda").value.length > el("domanda").maxLength) {
+
+            messaggio(
+                "Limite superato: massimo " +
+                formatoCaratteri.format(el("domanda").maxLength) +
+                " caratteri.",
+                "errore"
+            );
+
+            aggiornaContatore("domanda");
+            return;
+
+        }
+
         if (!argomenti.p_domanda) {
 
             messaggio("Inserisci una domanda.", "errore");
@@ -1045,6 +1122,20 @@ async function inviaMossa(tipo) {
             : "arena_invia_risposta";
 
         argomenti.p_risposta = el("risposta").value.trim();
+
+        if (el("risposta").value.length > el("risposta").maxLength) {
+
+            messaggio(
+                "Limite superato: massimo " +
+                formatoCaratteri.format(el("risposta").maxLength) +
+                " caratteri.",
+                "errore"
+            );
+
+            aggiornaContatore("risposta");
+            return;
+
+        }
 
         if (!argomenti.p_risposta) {
 
@@ -1094,6 +1185,7 @@ async function inviaMossa(tipo) {
 
         el("domanda").value = "";
         el("risposta").value = "";
+        aggiornaContatori();
 
         nascondiModuli();
 
