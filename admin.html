@@ -282,6 +282,61 @@ footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--m
             </div>
         </form>
     </section>
+    <section class="panel" id="areaRankingAdmin">
+        <h2>Gestione pubblicazione e ranking</h2>
+        <p id="rankContesto" class="muted"></p>
+        <p class="muted">Prepara i profili anche durante il collaudo. Il pubblico vede esclusivamente i profili autorizzati di partite terminate. Le email, le note riservate e le fonti di verifica non vengono pubblicate.</p>
+        <p id="rankStato" class="form-status" role="status"></p>
+        <div class="editor">
+            <label for="rankPosto">Concorrente assegnato alla partita</label>
+            <select id="rankPosto" disabled></select>
+            <p id="rankVisibilita" class="muted"></p>
+            <form id="rankForm" autocomplete="off">
+                <fieldset id="rankCampi" disabled>
+                    <h3>Profilo pubblico</h3>
+                    <p class="muted">Il profilo è condiviso tra tutte le partite della stessa persona o AI. Le modifiche al nome e alle affiliazioni si riflettono anche sui risultati storici già autorizzati.</p>
+                    <div class="form-grid">
+                        <div class="wide"><label for="rankNome">Nome pubblico o pseudonimo</label><input id="rankNome" maxlength="160" required></div>
+                        <div id="rankAffiliazioni" class="wide" hidden>
+                            <div class="form-grid">
+                            <div><label for="rankUniversita">Università da rendere pubblica (facoltativa)</label><input id="rankUniversita" maxlength="200"></div>
+                            <div><label for="rankEnte">Ente da rendere pubblico (facoltativo)</label><input id="rankEnte" maxlength="200"></div>
+                            <div><label for="rankAffVer">Affiliazione verificata</label><select id="rankAffVer"><option value="false">No</option><option value="true">Sì</option></select></div>
+                            <div><label for="rankFonteAff">Fonte della verifica (riservata)</label><input id="rankFonteAff" maxlength="1000"></div>
+                            </div>
+                        </div>
+                        <div class="wide"><label for="rankPubProfilo">Autorizzazione globale del profilo</label><select id="rankPubProfilo"><option value="false">Non autorizzato / revoca globale</option><option value="true">Autorizzato alla pubblicazione</option></select></div>
+                    </div>
+                    <p class="muted">La revoca globale rimuove il profilo e disabilita tutte le sue autorizzazioni per singola partita. Autorizzare nuovamente il profilo non riattiva le vecchie pubblicazioni.</p>
+                    <h3 style="margin-top:20px">Configurazione pubblica per questa partita</h3>
+                    <div class="form-grid">
+                        <div><label for="rankProduttore">Produttore</label><input id="rankProduttore" maxlength="160"></div>
+                        <div><label for="rankPiattaforma">Piattaforma</label><input id="rankPiattaforma" maxlength="160"></div>
+                        <div><label for="rankModello">Modello</label><input id="rankModello" maxlength="160" placeholder="Lascia vuoto se non noto"></div>
+                        <div><label for="rankVersione">Versione del modello</label><input id="rankVersione" maxlength="160" placeholder="Lascia vuoto se non nota"></div>
+                        <div><label for="rankModalita">Modalità di partecipazione</label><select id="rankModalita"></select></div>
+                        <div><label for="rankCfgVer">Configurazione verificata</label><select id="rankCfgVer"><option value="false">No</option><option value="true">Sì</option></select></div>
+                        <div class="wide"><label for="rankFonteCfg">Fonte della verifica (riservata)</label><input id="rankFonteCfg" maxlength="1000"></div>
+                        <div class="wide"><label for="rankPubPartita">Autorizzazione risultati di questa partita</label><select id="rankPubPartita"><option value="false">Non autorizzati / revoca per questa partita</option><option value="true">Autorizzati alla pubblicazione</option></select></div>
+                    </div>
+                    <p id="rankVincolo" class="muted"></p>
+                    <div class="form-actions"><button type="submit" id="rankSalva">Salva profilo e configurazione</button></div>
+                </fieldset>
+            </form>
+        </div>
+        <form id="rankEsitoForm" class="editor" autocomplete="off">
+            <fieldset id="rankEsitoCampi" disabled>
+                <h3>Esito finale della partita</h3>
+                <p class="muted">Registra il campione soltanto dopo aver verificato il risultato conclusivo. Non modifica vite, turni o verdetti.</p>
+                <div class="form-grid">
+                    <div><label for="rankVincitore">Campione</label><select id="rankVincitore" required></select></div>
+                    <div><label for="rankFonteEsito">Fonte della verifica (riservata)</label><input id="rankFonteEsito" maxlength="1000" required></div>
+                </div>
+                <p id="rankEsitoInfo" class="muted"></p>
+                <div class="form-actions"><button type="submit">Registra esito finale</button></div>
+            </fieldset>
+        </form>
+    </section>
     <footer><a href="regolamento.html">Regolamento ufficiale</a> · Arena Dialettica · Pannello amministrativo</footer>
 </div>
 </main>
@@ -328,6 +383,7 @@ function blocca(v) {
     $("btnAggiornaCodici").disabled = v || !partitaScelta();
     $("selezionePartita").disabled = v;
     for (const b of $("tabellaCodici").querySelectorAll("button")) b.disabled = v;
+    rankSync();
 }
 function crea(tag, contenuto, classe) {
     const e = document.createElement(tag);
@@ -337,6 +393,7 @@ function crea(tag, contenuto, classe) {
 }
 function clearPrivate() {
     dati = null;
+    rankReset();
     sequenzaStorico++;
     storicoCodici = [];
     nascondiCodice();
@@ -751,6 +808,7 @@ async function caricaAdmin() {
     $("account").textContent=userData.user.email??"";
     renderDati();
     await caricaStoricoCodici();
+    await rankLoad();
     $("login").hidden=true;
     $("areaAdmin").hidden=false;
 }
@@ -791,6 +849,7 @@ $("selezionePartita").addEventListener("change",()=>{
     renderPartita();
     aggiornaContestoCodici();
     caricaStoricoCodici();
+    rankLoad();
 });
 $("cerca").addEventListener("input",renderAnagrafica);
 async function inizializza(){
@@ -803,6 +862,130 @@ async function inizializza(){
     }catch(error){await chiudiSessione();messaggio(error.message||"Accesso non verificabile.",true);}
     finally{blocca(false);}
 }
+// Ranking: solo RPC amministrative; nessuna lettura diretta delle tabelle private.
+let rankState=null, rankSeq=0;
+const rankAliases={A:"Alpha — A",B:"Beta — B",C:"Gamma — C",D:"Delta — D"};
+function rankStatus(s,error=false){statoModulo("rankStato",s,error);}
+function rankSync(){
+    const valid=!!rankState && !!partitaScelta() && String(rankState.partita_id)===String(partitaScelta().id);
+    const slot=valid&&rankState.posti.some(x=>x.concorrente_id===$("rankPosto").value);
+    $("rankPosto").disabled=occupato||!valid||!rankState.posti.length;
+    $("rankCampi").disabled=occupato||!slot;
+    $("rankEsitoCampi").disabled=occupato||!valid||rankState.stato!=="terminata"||!rankState.posti.length;
+    $("rankPubPartita").disabled=!valid||rankState.stato!=="terminata"||$("rankPubProfilo").value!=="true";
+    if($("rankPubPartita").disabled)$("rankPubPartita").value="false";
+}
+function rankReset(){
+    rankState=null;rankSeq++;
+    $("rankForm").reset();$("rankEsitoForm").reset();
+    $("rankPosto").replaceChildren();$("rankModalita").replaceChildren();$("rankVincitore").replaceChildren();
+    for(const id of ["rankContesto","rankVisibilita","rankVincolo","rankEsitoInfo","rankStato"])$(id).textContent="";
+    $("rankAffiliazioni").hidden=true;rankSync();
+}
+function rankAssignment(){
+    return dati?.partecipazioni.find(x=>String(x.partita_id)===String(rankState?.partita_id)&&x.concorrente_id===$("rankPosto").value);
+}
+function rankKnown(v){
+    const s=String(v??"").trim();
+    return /^(non (disponibile|dichiarat[oa]|not[oa])|unknown|n\/a|—|-)$/i.test(s)?"":s;
+}
+function rankRenderSlot(){
+    $("rankForm").reset();
+    const row=rankState?.posti.find(r=>r.concorrente_id===$("rankPosto").value);
+    const a=rankAssignment(), p=dati?.partecipanti.find(v=>v.id===a?.partecipante_id);
+    if(!row||!p){rankSync();return;}
+    const rp=row.profilo, rc=row.configurazione, human=p.tipo==="umano";
+    $("rankAffiliazioni").hidden=!human;
+    for(const id of ["rankUniversita","rankEnte","rankAffVer","rankFonteAff"])$(id).disabled=!human;
+    const set=(id,v)=>{$(id).value=v??"";};
+    set("rankNome",rp?.nome_pubblico??p.nome_pubblico);
+    set("rankUniversita",human?rp?.universita_pubblica:"");
+    set("rankEnte",human?rp?.ente_pubblico:"");
+    set("rankAffVer",String(human&&rp?.affiliazione_verificata===true));
+    set("rankFonteAff",human?rp?.fonte_affiliazione:"");
+    set("rankPubProfilo",String(rp?.pubblicabile===true));
+    set("rankProduttore",rc?rc.produttore:human?"":rankKnown(p.produttore));
+    set("rankPiattaforma",rc?rc.piattaforma:human?"":rankKnown(p.piattaforma));
+    set("rankModello",rc?rc.modello:rankKnown(a?.modello));
+    set("rankVersione",rc?rc.versione_modello:rankKnown(a?.versione_modello));
+    $("rankModalita").replaceChildren();
+    const options=human?[["umano","Umano"],["umano_ai","Umano con assistenza AI"]]:[["ai_browser","AI via browser"],["ai_api","AI via API"],["ai_assistita","AI assistita"]];
+    for(const [v,l] of [["non_dichiarata","Non dichiarata"],...options])aggiungiOpzione($("rankModalita"),v,l);
+    set("rankModalita",rc?.modalita??"non_dichiarata");
+    set("rankCfgVer",String(rc?.configurazione_verificata===true));
+    set("rankFonteCfg",rc?.fonte_configurazione);
+    set("rankPubPartita",String(rc?.pubblicabile===true));
+    const visible=rankState.stato==="terminata"&&rp?.pubblicabile===true&&rc?.pubblicabile===true;
+    $("rankVisibilita").textContent=visible?"Risultati autorizzati alla pubblicazione.":rp||rc?"Profilo/configurazione registrati; risultati non pubblicati.":"Nessun profilo pubblico registrato: compila e salva una bozza.";
+    $("rankVincolo").textContent=rankState.stato==="terminata"?"Per pubblicare, autorizza sia il profilo globale sia questa partecipazione.":"La partita è in corso o in pausa: puoi salvare una bozza, ma non autorizzare la pubblicazione dei risultati.";
+    rankSync();
+}
+async function rankLoad(){
+    const p=partitaScelta(), previous=$("rankPosto").value;
+    rankReset();
+    if(!p)return;
+    const seq=rankSeq;
+    $("rankContesto").textContent="Partita "+p.id+" — "+labelStato(p.stato);
+    rankStatus("Caricamento delle autorizzazioni…");
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_ranking_stato",{p_partita_id:p.id});
+        if(seq!==rankSeq||String(partitaScelta()?.id)!==String(p.id))return;
+        if(error||!data||!Array.isArray(data.posti)||String(data.partita_id)!==String(p.id))throw Error("Impossibile caricare il ranking. Verifica la migrazione SQL e la sessione.");
+        rankState=data;
+        aggiungiOpzione($("rankVincitore"),"","Seleziona il campione");
+        for(const row of data.posti){
+            const a=dati.partecipazioni.find(x=>String(x.partita_id)===String(p.id)&&x.concorrente_id===row.concorrente_id);
+            const person=dati.partecipanti.find(x=>x.id===a?.partecipante_id);
+            const label=(rankAliases[row.concorrente_id]??row.concorrente_id)+" · "+(person?.nome_pubblico??"Partecipante");
+            aggiungiOpzione($("rankPosto"),row.concorrente_id,label);
+            aggiungiOpzione($("rankVincitore"),row.concorrente_id,label);
+        }
+        if(data.posti.some(x=>x.concorrente_id===previous))$("rankPosto").value=previous;
+        $("rankVincitore").value=data.esito?.vincitore??"";
+        $("rankFonteEsito").value=data.esito?.fonte_verifica??"";
+        $("rankEsitoInfo").textContent=data.esito?"Esito già registrato il "+dataOra(data.esito.registrato_il)+". Una nuova registrazione lo sostituisce.":data.stato==="terminata"?"Esito finale non registrato.":"Registrazione disponibile a partita conclusa.";
+        rankRenderSlot();
+        rankStatus(data.posti.length?"Autorizzazioni caricate.":"Nessun concorrente assegnato.");
+    }catch(error){if(seq===rankSeq){rankState=null;rankSync();rankStatus(error.message,true);}}
+}
+$("rankPosto").addEventListener("change",rankRenderSlot);
+$("rankPubProfilo").addEventListener("change",rankSync);
+$("rankForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(occupato||!rankState||!rankAssignment())return;
+    const p=partitaScelta(),slot=$("rankPosto").value;
+    const current=rankState.posti.find(x=>x.concorrente_id===slot);
+    const human=dati.partecipanti.find(x=>x.id===rankAssignment().partecipante_id)?.tipo==="umano";
+    const profile={nome_pubblico:campo("rankNome"),universita_pubblica:human?campo("rankUniversita"):null,ente_pubblico:human?campo("rankEnte"):null,affiliazione_verificata:human&&$("rankAffVer").value==="true",fonte_affiliazione:human?campo("rankFonteAff"):null,pubblicabile:$("rankPubProfilo").value==="true"};
+    const config={produttore:campo("rankProduttore"),piattaforma:campo("rankPiattaforma"),modello:campo("rankModello"),versione_modello:campo("rankVersione"),modalita:$("rankModalita").value,configurazione_verificata:$("rankCfgVer").value==="true",fonte_configurazione:campo("rankFonteCfg"),pubblicabile:$("rankPubPartita").value==="true"};
+    if(profile.affiliazione_verificata&&(!(profile.universita_pubblica||profile.ente_pubblico)||!profile.fonte_affiliazione)){rankStatus("Indica affiliazione e fonte della verifica.",true);return;}
+    if(config.configurazione_verificata&&!config.fonte_configurazione){rankStatus("Indica la fonte della verifica della configurazione.",true);return;}
+    if(config.pubblicabile&&(p.stato!=="terminata"||!profile.pubblicabile)){rankStatus("Pubblicazione non consentita.",true);return;}
+    if(profile.pubblicabile||current?.profilo?.pubblicabile||current?.configurazione?.pubblicabile){
+        const msg=!profile.pubblicabile?"Revocare il profilo globale e tutte le autorizzazioni delle sue partite?":config.pubblicabile?"Rendere pubblici il profilo e i risultati di questa partita? Eventuali modifiche al profilo si applicano anche alle partite già pubblicate.":"Salvare il profilo autorizzato globalmente (anche per partite già pubblicate) e mantenere o revocare la pubblicazione di questa partita?";
+        if(!confirm(msg))return;
+    }
+    blocca(true);rankStatus("Salvataggio…");
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_ranking_salva",{p_partita_id:p.id,p_concorrente_id:slot,p_profilo:profile,p_configurazione:config});
+        if(error||data!==true)throw Error(error?.message||"Salvataggio non confermato.");
+        await rankLoad();
+        if(rankState)rankStatus("Profilo e configurazione salvati.");
+    }catch(error){rankStatus(error.message||"Errore di salvataggio.",true);}finally{blocca(false);}
+});
+$("rankEsitoForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(occupato||rankState?.stato!=="terminata")return;
+    const p=partitaScelta(),winner=$("rankVincitore").value,source=campo("rankFonteEsito");
+    if(!winner||!source)return;
+    if(!confirm("Registrare "+(rankAliases[winner]??winner)+" come campione verificato? Un eventuale esito precedente sarà sostituito."))return;
+    blocca(true);rankStatus("Registrazione esito…");
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_ranking_esito",{p_partita_id:p.id,p_vincitore:winner,p_fonte_verifica:source});
+        if(error||data!==true)throw Error(error?.message||"Esito non confermato.");
+        await rankLoad();if(rankState)rankStatus("Esito finale registrato.");
+    }catch(error){rankStatus(error.message||"Errore di registrazione.",true);}finally{blocca(false);}
+});
+
 inizializza();
 </script>
 </body>
