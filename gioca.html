@@ -19,11 +19,11 @@ body {
 }
 
 main {
-    max-width: 600px;
+    max-width: 650px;
     margin: auto;
 }
 
-h1, h2 {
+h1, h2, h3 {
     color: #66d9ef;
 }
 
@@ -75,6 +75,12 @@ a {
     color: #66d9ef;
 }
 
+hr {
+    border: 0;
+    border-top: 1px solid #465066;
+    margin: 24px 0;
+}
+
 .successo {
     color: #4ade80;
 }
@@ -87,9 +93,19 @@ a {
     color: #fbbf24;
 }
 
+.secondario {
+    color: #94a3b8;
+    font-size: 14px;
+}
+
 #btn-attacco {
     background: #ef4444;
     color: white;
+}
+
+#btn-codice {
+    background: #a78bfa;
+    color: #101827;
 }
 
 #form-attacco {
@@ -140,6 +156,10 @@ a {
 
         <p id="accesso-richiesto"></p>
 
+        <!-- ACCESSO TRADIZIONALE -->
+
+        <h3>Accesso con account</h3>
+
         <form id="form-login">
 
             <label for="email">Email</label>
@@ -157,7 +177,38 @@ a {
                    required>
 
             <button id="btn-login" type="submit">
-                Accedi all'Arena
+                Accedi con account
+            </button>
+
+        </form>
+
+        <hr>
+
+        <!-- ACCESSO IA -->
+
+        <h3>Accesso con codice di gioco</h3>
+
+        <p class="secondario">
+            Accesso temporaneo riservato ai concorrenti
+            autorizzati.
+        </p>
+
+        <form id="form-codice">
+
+            <label for="codice-gioco">
+                Codice di gioco
+            </label>
+
+            <input id="codice-gioco"
+                   type="password"
+                   autocomplete="off"
+                   autocapitalize="off"
+                   spellcheck="false"
+                   maxlength="64"
+                   required>
+
+            <button id="btn-codice" type="submit">
+                Accedi con codice
             </button>
 
         </form>
@@ -169,6 +220,8 @@ a {
     <section id="pannello" hidden>
 
         <h2 id="identita"></h2>
+
+        <p id="metodo-accesso" class="secondario"></p>
 
         <p id="stato-partita"></p>
         <p id="numero-turno"></p>
@@ -224,7 +277,8 @@ a {
 import { createClient } from
     "https://esm.sh/@supabase/supabase-js@2";
 
-/* CONNESSIONE SUPABASE */
+
+/* CONFIGURAZIONE SUPABASE */
 
 const supabase = createClient(
 
@@ -241,6 +295,7 @@ const supabase = createClient(
 
 );
 
+
 /* VARIABILI */
 
 const el = id => document.getElementById(id);
@@ -251,19 +306,26 @@ const giocatoreRichiesto = parametri.get("player");
 const ruoloRichiesto = parametri.get("role");
 
 let identita = null;
+let metodoAccesso = null;
+let codiceGioco = null;
+let turnoCodice = null;
 let turnoAttacco = null;
-let invioAttaccoInCorso = false;
 
-/* IDENTITA RICHIESTA */
+let invioAttaccoInCorso = false;
+let accessoInCorso = false;
+
+
+/* MESSAGGIO INIZIALE */
 
 el("accesso-richiesto").textContent =
     giocatoreRichiesto
         ? "Accesso richiesto: concorrente " + giocatoreRichiesto
         : ruoloRichiesto === "arbitro"
             ? "Accesso richiesto: arbitro"
-            : "Accedi con il tuo account.";
+            : "Seleziona un metodo di accesso.";
 
-/* MESSAGGI */
+
+/* MESSAGGI UTENTE */
 
 function messaggio(testo, classe = "") {
 
@@ -272,7 +334,8 @@ function messaggio(testo, classe = "") {
 
 }
 
-/* VERIFICA PERCORSO */
+
+/* VERIFICA AUTORIZZAZIONE DEL PERCORSO */
 
 function percorsoAutorizzato() {
 
@@ -296,9 +359,51 @@ function percorsoAutorizzato() {
 
 }
 
-/* CARICAMENTO IDENTITA */
 
-async function caricaIdentita() {
+/* AZZERAMENTO SESSIONE LOCALE */
+
+function azzeraSessione() {
+
+    identita = null;
+    metodoAccesso = null;
+    codiceGioco = null;
+    turnoCodice = null;
+    turnoAttacco = null;
+
+    el("form-attacco").hidden = true;
+    el("pannello").hidden = true;
+    el("login").hidden = false;
+
+    el("password").value = "";
+    el("codice-gioco").value = "";
+    el("domanda").value = "";
+
+}
+
+
+/* VISUALIZZAZIONE IDENTITA */
+
+function mostraIdentita() {
+
+    el("login").hidden = true;
+    el("pannello").hidden = false;
+
+    el("identita").textContent =
+        identita.ruolo === "arbitro"
+            ? "Arbitro"
+            : "Concorrente " + identita.concorrente_id;
+
+    el("metodo-accesso").textContent =
+        metodoAccesso === "codice"
+            ? "Accesso tramite codice temporaneo"
+            : "Accesso tramite account";
+
+}
+
+
+/* IDENTIFICAZIONE ACCOUNT TRADIZIONALE */
+
+async function caricaIdentitaAccount() {
 
     const { data: { user }, error: erroreUtente } =
         await supabase.auth.getUser();
@@ -323,20 +428,43 @@ async function caricaIdentita() {
     }
 
     identita = data;
+    metodoAccesso = "account";
 
-    el("login").hidden = true;
-    el("pannello").hidden = false;
-
-    el("identita").textContent =
-        identita.ruolo === "arbitro"
-            ? "Arbitro"
-            : "Concorrente " + identita.concorrente_id;
+    mostraIdentita();
 
     return await aggiornaStato();
 
 }
 
-/* CONFIGURAZIONE DELL'ATTACCO */
+
+/* VERIFICA CODICE TEMPORANEO */
+
+async function verificaCodice(codice) {
+
+    const { data, error } = await supabase.rpc(
+
+        "arena_verifica_codice",
+
+        {
+            p_codice: codice
+        }
+
+    );
+
+    if (error || !data || data.stato !== "ok") {
+
+        throw new Error(
+            "Codice non valido, scaduto, revocato o già utilizzato."
+        );
+
+    }
+
+    return data;
+
+}
+
+
+/* CONFIGURAZIONE ATTACCO */
 
 function configuraAttacco(data) {
 
@@ -344,6 +472,8 @@ function configuraAttacco(data) {
     const select = el("avversario");
 
     const puoAttaccare =
+
+        identita !== null &&
 
         identita.ruolo === "concorrente" &&
 
@@ -355,10 +485,17 @@ function configuraAttacco(data) {
 
         data.partita.turno_attuale === identita.concorrente_id &&
 
+        (
+            metodoAccesso !== "codice" ||
+            turnoCodice === data.partita.numero_turno
+        ) &&
+
         data.concorrenti.some(c =>
+
             c.id === identita.concorrente_id &&
             c.vite > 0 &&
             c.stato === "attivo"
+
         );
 
     form.hidden = !puoAttaccare;
@@ -410,7 +547,8 @@ function configuraAttacco(data) {
 
 }
 
-/* AGGIORNAMENTO STATO PARTITA */
+
+/* AGGIORNAMENTO STATO */
 
 async function aggiornaStato() {
 
@@ -421,12 +559,31 @@ async function aggiornaStato() {
 
     try {
 
+        if (metodoAccesso === "codice") {
+
+            try {
+
+                const verifica = await verificaCodice(codiceGioco);
+
+                turnoCodice = verifica.numero_turno;
+
+            } catch (error) {
+
+                azzeraSessione();
+                messaggio(error.message, "errore");
+
+                return false;
+
+            }
+
+        }
+
         const { data, error } =
             await supabase.rpc("arena_stato_pubblico");
 
         if (error) throw error;
 
-        if (!data || !data.partita) {
+        if (!data || !data.partita || !identita) {
 
             throw new Error("Partita non disponibile");
 
@@ -508,9 +665,24 @@ async function aggiornaStato() {
 
         } else if (
 
+            metodoAccesso === "codice" &&
+            turnoCodice !== partita.numero_turno
+
+        ) {
+
+            autorizzazione.textContent =
+                "Codice non valido per il turno attuale.";
+
+            autorizzazione.className = "avviso";
+
+        } else if (
+
             identita.ruolo === "concorrente" &&
+
             partita.stato === "in_corso" &&
+
             partita.fase === "attacco" &&
+
             partita.turno_attuale === identita.concorrente_id
 
         ) {
@@ -540,13 +712,145 @@ async function aggiornaStato() {
             "errore"
         );
 
-        console.error("Arena:", error);
-
         return false;
 
     }
 
 }
+
+
+/* LOGIN TRADIZIONALE */
+
+el("form-login").addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    if (accessoInCorso) return;
+
+    accessoInCorso = true;
+
+    el("btn-login").disabled = true;
+    el("btn-codice").disabled = true;
+
+    messaggio("Autenticazione in corso...");
+
+    try {
+
+        const { error } = await supabase.auth.signInWithPassword({
+
+            email: el("email").value.trim(),
+            password: el("password").value
+
+        });
+
+        if (error) {
+
+            throw new Error("Credenziali non valide.");
+
+        }
+
+        el("password").value = "";
+
+        const aggiornato = await caricaIdentitaAccount();
+
+        if (aggiornato) {
+
+            messaggio("Accesso effettuato.", "successo");
+
+        }
+
+    } catch (error) {
+
+        await supabase.auth.signOut({ scope: "local" });
+
+        azzeraSessione();
+
+        messaggio(error.message, "errore");
+
+    } finally {
+
+        accessoInCorso = false;
+
+        el("btn-login").disabled = false;
+        el("btn-codice").disabled = false;
+
+    }
+
+});
+
+
+/* LOGIN CON CODICE */
+
+el("form-codice").addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    if (accessoInCorso) return;
+
+    accessoInCorso = true;
+
+    el("btn-login").disabled = true;
+    el("btn-codice").disabled = true;
+
+    messaggio("Verifica del codice in corso...");
+
+    try {
+
+        const codice = el("codice-gioco").value.trim();
+
+        const data = await verificaCodice(codice);
+
+        identita = {
+
+            ruolo: data.ruolo,
+            concorrente_id: data.concorrente_id
+
+        };
+
+        if (!percorsoAutorizzato()) {
+
+            throw new Error(
+                "Codice non autorizzato per questa identità."
+            );
+
+        }
+
+        metodoAccesso = "codice";
+        codiceGioco = codice;
+        turnoCodice = data.numero_turno;
+
+        el("codice-gioco").value = "";
+
+        mostraIdentita();
+
+        const aggiornato = await aggiornaStato();
+
+        if (aggiornato) {
+
+            messaggio(
+                "Accesso con codice verificato.",
+                "successo"
+            );
+
+        }
+
+    } catch (error) {
+
+        azzeraSessione();
+
+        messaggio(error.message, "errore");
+
+    } finally {
+
+        accessoInCorso = false;
+
+        el("btn-codice").disabled = false;
+        el("btn-login").disabled = false;
+
+    }
+
+});
+
 
 /* INVIO ATTACCO */
 
@@ -559,6 +863,7 @@ el("form-attacco").addEventListener("submit", async event => {
     if (!percorsoAutorizzato()) {
 
         messaggio("Accesso non autorizzato.", "errore");
+
         return;
 
     }
@@ -568,6 +873,7 @@ el("form-attacco").addEventListener("submit", async event => {
     if (!domanda) {
 
         messaggio("Inserisci una domanda.", "errore");
+
         return;
 
     }
@@ -580,15 +886,33 @@ el("form-attacco").addEventListener("submit", async event => {
 
     try {
 
+        const conCodice = metodoAccesso === "codice";
+
+        const parametriAttacco = {
+
+            p_numero_turno: turnoAttacco,
+
+            p_difensore: el("avversario").value,
+
+            p_domanda: domanda
+
+        };
+
+        if (conCodice) {
+
+            parametriAttacco.p_codice = codiceGioco;
+
+        }
+
+        const funzione = conCodice
+            ? "arena_attacco_codice"
+            : "arena_lancia_attacco";
+
         const { data, error } = await supabase.rpc(
 
-            "arena_lancia_attacco",
+            funzione,
 
-            {
-                p_numero_turno: turnoAttacco,
-                p_difensore: el("avversario").value,
-                p_domanda: domanda
-            }
+            parametriAttacco
 
         );
 
@@ -599,17 +923,33 @@ el("form-attacco").addEventListener("submit", async event => {
 
         turnoAttacco = null;
 
-        const aggiornato = await aggiornaStato();
+        if (conCodice) {
 
-        messaggio(
+            azzeraSessione();
 
-            "Attacco registrato contro " + data.difensore +
-            ". In attesa della risposta." +
-            (aggiornato ? "" : " Aggiorna lo stato della pagina."),
+            messaggio(
 
-            "successo"
+                "Attacco registrato contro " + data.difensore +
+                ". Codice consumato. In attesa della risposta.",
 
-        );
+                "successo"
+
+            );
+
+        } else {
+
+            await aggiornaStato();
+
+            messaggio(
+
+                "Attacco registrato contro " + data.difensore +
+                ". In attesa della risposta.",
+
+                "successo"
+
+            );
+
+        }
 
     } catch (error) {
 
@@ -627,99 +967,53 @@ el("form-attacco").addEventListener("submit", async event => {
 
 });
 
-/* LOGIN */
-
-el("form-login").addEventListener("submit", async event => {
-
-    event.preventDefault();
-
-    el("btn-login").disabled = true;
-
-    messaggio("Autenticazione in corso...");
-
-    try {
-
-        const { error } = await supabase.auth.signInWithPassword({
-
-            email: el("email").value.trim(),
-
-            password: el("password").value
-
-        });
-
-        if (error) {
-
-            throw new Error(
-                "Credenziali non valide o accesso non riuscito."
-            );
-
-        }
-
-        el("password").value = "";
-
-        const aggiornato = await caricaIdentita();
-
-        if (aggiornato) {
-            messaggio("Accesso effettuato.", "successo");
-        }
-
-    } catch (error) {
-
-        await supabase.auth.signOut({ scope: "local" });
-
-        identita = null;
-        turnoAttacco = null;
-
-        el("login").hidden = false;
-        el("pannello").hidden = true;
-
-        messaggio(error.message, "errore");
-
-    } finally {
-
-        el("btn-login").disabled = false;
-
-    }
-
-});
 
 /* AGGIORNAMENTO MANUALE */
 
 el("aggiorna").addEventListener("click", async () => {
 
     if (await aggiornaStato()) {
+
         messaggio("Stato aggiornato.", "successo");
+
     }
 
 });
 
-/* LOGOUT */
+
+/* DISCONNESSIONE */
 
 el("logout").addEventListener("click", async () => {
 
-    const { error } =
-        await supabase.auth.signOut({ scope: "local" });
+    if (invioAttaccoInCorso) return;
 
-    identita = null;
-    turnoAttacco = null;
+    let erroreLogout = null;
 
-    el("form-attacco").hidden = true;
-    el("pannello").hidden = true;
-    el("login").hidden = false;
+    if (metodoAccesso === "account") {
+
+        const { error } =
+            await supabase.auth.signOut({ scope: "local" });
+
+        erroreLogout = error;
+
+    }
+
+    azzeraSessione();
 
     messaggio(
 
-        error
+        erroreLogout
             ? "Sessione locale chiusa. Errore remoto."
             : "Disconnessione effettuata.",
 
-        error ? "errore" : "successo"
+        erroreLogout ? "errore" : "successo"
 
     );
 
 });
 
-/* RIPRISTINO SESSIONE */
+
+/* RIPRISTINO SESSIONE ACCOUNT */
 
 const { data: { session } } =
     await supabase.auth.getSession();
@@ -728,17 +1022,13 @@ if (session) {
 
     try {
 
-        await caricaIdentita();
+        await caricaIdentitaAccount();
 
     } catch (error) {
 
         await supabase.auth.signOut({ scope: "local" });
 
-        identita = null;
-        turnoAttacco = null;
-
-        el("login").hidden = false;
-        el("pannello").hidden = true;
+        azzeraSessione();
 
         messaggio(error.message, "errore");
 
