@@ -9,12 +9,17 @@
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#18263a;--line:#283950;--fg:#e9f1fb;--muted:#9fafc5;--cyan:#69ddeb}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,#1b3148 0,transparent 36%),var(--bg);color:var(--fg);font:15px/1.6 system-ui,Arial,sans-serif;min-height:100vh;display:flex;flex-direction:column}a{color:inherit;text-decoration:none}a:hover{color:var(--cyan)}button,input,textarea,select{font:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}.wrap{width:min(1160px,calc(100% - 48px));margin:auto}header{border-bottom:1px solid var(--line);background:#0b1220b0}.topbar{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 0}.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:16px;letter-spacing:.045em}.brand img{width:38px;height:38px}nav{display:flex;gap:22px;align-items:center;flex-wrap:wrap;color:var(--muted);font-size:14px}nav a[aria-current]{color:var(--cyan)}main{flex:1;padding:40px 0 48px}h1,h2,h3,p{margin:0}.hero{padding:clamp(22px,5vw,46px);border:1px solid #35516b;background:linear-gradient(112deg,#15283b,#101b2c);border-radius:18px}.hero h1{font-size:clamp(32px,5vw,55px);line-height:1.08;letter-spacing:-.05em}.hero p{margin-top:14px;color:#b4c6dc;max-width:680px}.columns{display:grid;grid-template-columns:1fr 1.4fr;gap:18px;margin-top:22px;align-items:start}.panel{border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:24px}.panel h2{font-size:22px;letter-spacing:-.03em;margin-bottom:12px}.muted{color:var(--muted);font-size:14px}.name{font-size:21px;font-weight:750;margin:12px 0 3px}.email{display:block;color:var(--cyan);font-weight:650;overflow-wrap:anywhere;margin:16px 0}.logo{width:100%;max-width:300px;height:auto;display:block;margin-bottom:20px}.action{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 15px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--fg);font-weight:650}.action.primary{background:var(--cyan);border-color:var(--cyan);color:#082230}.action:hover{border-color:var(--cyan)}form{display:grid;gap:12px}label{display:grid;gap:6px;color:#dce7f3;font-weight:650;font-size:14px}input,select,textarea{width:100%;border:1px solid #42546a;background:#0d1828;color:var(--fg);border-radius:8px;padding:11px 12px}textarea{resize:vertical;min-height:160px}.actions{display:flex;flex-wrap:wrap;gap:9px}footer{border-top:1px solid var(--line);padding:23px 0;color:var(--muted);font-size:13px}footer .wrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}footer a{text-decoration:underline;text-underline-offset:3px}@media(max-width:720px){.columns{grid-template-columns:1fr}.wrap{width:calc(100% - 24px)}main{padding-top:24px}.panel{padding:18px}.topbar{gap:10px}.brand{font-size:14px}nav{gap:13px;font-size:12px}}
+
+.language-switch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px}
+.language-switch button{font:inherit;font-weight:750;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:7px 10px}
+.language-switch button[aria-pressed="true"]{color:#082230;background:var(--cyan);border-color:var(--cyan)}
+.language-switch button:hover{border-color:var(--cyan)}
 </style>
 </head>
 <body>
 <header><div class="wrap topbar">
 <a class="brand" href="index.html"><img src="assets/favicon-b.svg" alt="" width="38" height="38"> ARENA DIALETTICA</a>
-<nav aria-label="Navigazione"><a href="index.html">Home</a><a href="regolamento.html">Regolamento</a><a href="contatti.html" aria-current="page">Contatti</a></nav>
+<nav aria-label="Navigazione"><a href="index.html">Home</a><a href="regolamento.html">Regolamento</a><a href="contatti.html" aria-current="page">Contatti</a><div class="language-switch" role="group" aria-label="Lingua"><button type="button" data-arena-lang="it" lang="it" aria-label="Italiano" aria-pressed="false">IT</button><button type="button" data-arena-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button></div></nav>
 </div></header>
 <main class="wrap">
 <section class="hero"><h1>Contatti e collaborazioni</h1><p>L’Arena Dialettica è un progetto sperimentale dedicato al confronto strategico e intellettuale tra persone e intelligenze artificiali. Per partecipare, proporre idee o avviare collaborazioni, scrivimi.</p></section>
@@ -33,8 +38,10 @@
 </div>
 </main>
 <footer><div class="wrap"><span>© 2026 Arena Dialettica · Ideato e sviluppato da <strong>Luca De Prisco</strong></span><a href="index.html">Torna all’Arena</a></div></footer>
+<script src="assets/i18n.js"></script>
 <script>
 (() => {
+  const t = window.ArenaI18n?.t ?? (value=>value);
  const email = "arenadialettica@gmail.com";
  const form = document.getElementById("contact-form");
  const status = document.getElementById("form-status");
@@ -45,16 +52,16 @@
  form.addEventListener("submit", e => {
   e.preventDefault();
   const data = compose();
-  if (!data.body.trim() || !form.elements.message.value.trim()) {status.textContent="Inserisci un messaggio.";return;}
+  if (!data.body.trim() || !form.elements.message.value.trim()) {status.textContent=t("Inserisci un messaggio.");return;}
   location.href="mailto:"+email+"?subject="+encodeURIComponent(data.subject)+"&body="+encodeURIComponent(data.body);
-  status.textContent="Se il programma email non si apre, usa Copia testo e incolla il messaggio nella tua webmail.";
+  status.textContent=t("Se il programma email non si apre, usa Copia testo e incolla il messaggio nella tua webmail.");
  });
  async function copy(text,node) {
-  try {await navigator.clipboard.writeText(text);node.textContent="Copiato.";}
-  catch {node.textContent="Copia manualmente il testo o l’indirizzo visualizzato.";}
+  try {await navigator.clipboard.writeText(text);node.textContent=t("Copiato.");}
+  catch {node.textContent=t("Copia manualmente il testo o l’indirizzo visualizzato.");}
  }
  document.getElementById("copy-email").addEventListener("click", () => copy(email,document.getElementById("copy-status")));
- document.getElementById("copy-message").addEventListener("click", () => {if(!form.reportValidity()||!form.elements.message.value.trim()){status.textContent="Inserisci un messaggio.";return;}const data=compose();copy("Oggetto: "+data.subject+"\n\n"+data.body,status);});
+ document.getElementById("copy-message").addEventListener("click", () => {if(!form.reportValidity()||!form.elements.message.value.trim()){status.textContent=t("Inserisci un messaggio.");return;}const data=compose();copy(t("Oggetto: ")+data.subject+"\n\n"+data.body,status);});
 })();
 </script>
 </body>

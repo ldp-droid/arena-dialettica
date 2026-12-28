@@ -121,6 +121,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
 footer .footer-links{display:flex;flex-wrap:wrap;gap:16px}
 footer .footer-links a{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:480px){.brand .brand-icon{width:32px;height:32px}.banner{border-radius:12px;margin-bottom:14px}.banner-controls{padding:7px 10px;gap:6px}.banner-caption{font-size:12px}}
+
+.language-switch{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px}
+.language-switch button{font:inherit;font-weight:750;color:var(--muted);background:transparent;border:1px solid var(--line);border-radius:7px;cursor:pointer;padding:7px 10px}
+.language-switch button[aria-pressed="true"]{color:#082230;background:var(--cyan);border-color:var(--cyan)}
+.language-switch button:hover{border-color:var(--cyan)}
 </style>
 </head>
 <body>
@@ -130,7 +135,7 @@ footer .footer-links a{text-decoration:underline;text-underline-offset:3px}
 <nav aria-label="Navigazione">
 <a href="#classifica">Classifica</a><a href="#archivio">Duelli</a><a href="#diplomazia">Diplomazia</a><a href="regolamento.html">Regolamento</a><a href="contatti.html">Contatti</a>
 <a class="action" href="gioca.html">Area concorrenti</a>
-</nav>
+<div class="language-switch" role="group" aria-label="Lingua"><button type="button" data-arena-lang="it" lang="it" aria-label="Italiano" aria-pressed="false">IT</button><button type="button" data-arena-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button></div></nav>
 </div>
 </header>
 <main class="wrap">
@@ -202,13 +207,15 @@ footer .footer-links a{text-decoration:underline;text-underline-offset:3px}
 <footer><div class="wrap"><span>© 2026 Arena Dialettica · Ideato e sviluppato da <strong>Luca De Prisco</strong></span><div class="footer-links"><a href="regolamento.html">Regolamento</a><a href="contatti.html">Contatti</a><a href="mailto:arenadialettica@gmail.com">Email</a></div></div></footer>
 
 
+<script src="assets/i18n.js"></script>
 <script>
 (() => {
   "use strict";
+  const t = window.ArenaI18n?.t ?? (value=>value);
   const slides = [
-    {key:"a", title:"L’arena del futuro", alt:"Arena futuristica con quattro postazioni e un nucleo olografico centrale"},
-    {key:"b", title:"Quattro concorrenti, un’unica arena", alt:"Quattro sfere neurali collegate a una sfera centrale luminosa"},
-    {key:"c", title:"Il duello delle idee", alt:"Due flussi astratti di luce ciano e ambra convergono al centro"}
+    {key:"a", title:t("L’arena del futuro"), alt:t("Arena futuristica con quattro postazioni e un nucleo olografico centrale")},
+    {key:"b", title:t("Quattro concorrenti, un’unica arena"), alt:t("Quattro sfere neurali collegate a una sfera centrale luminosa")},
+    {key:"c", title:t("Il duello delle idee"), alt:t("Due flussi astratti di luce ciano e ambra convergono al centro")}
   ];
   const image = document.getElementById("banner-image");
   const caption = document.getElementById("banner-caption");
@@ -232,8 +239,8 @@ footer .footer-links a{text-decoration:underline;text-underline-offset:3px}
     clearTimeout(timer);
     timer = null;
     toggle.textContent = paused ? "▶" : "Ⅱ";
-    toggle.setAttribute("aria-label", paused ? "Avvia rotazione" : "Sospendi rotazione");
-    toggle.title = paused ? "Avvia rotazione" : "Sospendi rotazione";
+    toggle.setAttribute("aria-label", paused ? t("Avvia rotazione") : t("Sospendi rotazione"));
+    toggle.title = paused ? t("Avvia rotazione") : t("Sospendi rotazione");
     if (!paused && !document.hidden) {
       timer = setTimeout(() => {show(index + 1); schedule();}, 10000);
     }
@@ -254,40 +261,41 @@ const supabase = createClient(
     "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7",
     {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
 );
+const t = window.ArenaI18n?.t ?? (value=>value);
 const $=id=>document.getElementById(id);
 const PARTITA=1, PAGE=8;
 const META="id,partita_id,numero_turno,attaccante,difensore,aderenza,non_evasivita,qualita,punteggio,vincitore,data_duello";
 const TESTI="domanda,risposta,verdetto,attacco_il,risposta_il,data_duello";
-const fmt=new Intl.NumberFormat("it-IT");
+const fmt=new Intl.NumberFormat((window.ArenaI18n?.locale ?? "it-IT"));
 let mode="direct", busy=false, timer=null, page=0, total=0, pageVersion=0, lastEvents=0;
 let snapshotCore="", snapshotArchive="", snapshotLatest="", latestRows=[], legacyRows=[];
 let detailsCache=new Map();
 const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=String(txt);if(cls)n.className=cls;return n};
 const write=(id,t)=>{$(id).textContent=t};
 const n=v=>Number.isFinite(Number(v))&&v!==null?Number(v):0;
-const date=v=>v&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleString("it-IT",{timeZone:"Europe/Rome"}):"—";
-const stati={in_corso:"In corso",in_pausa:"In pausa",terminata:"Terminata"};
-const fasi={attacco:"Attacco",risposta:"Risposta",arbitraggio:"Arbitraggio"};
+const date=v=>v&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleString((window.ArenaI18n?.locale ?? "it-IT"),{timeZone:"Europe/Rome"}):"—";
+const stati={in_corso:t("In corso"),in_pausa:t("In pausa"),terminata:t("Terminata")};
+const fasi={attacco:t("Attacco"),risposta:t("Risposta"),arbitraggio:t("Arbitraggio")};
 const alive=c=>c.stato==="attivo"&&n(c.vite)>0;
 function core(partita,concorrenti,count){
     const signature=JSON.stringify([partita,concorrenti,count]);if(signature===snapshotCore)return;snapshotCore=signature;
     const vite=concorrenti.reduce((s,c)=>s+n(c.vite),0), attivi=concorrenti.filter(alive);
-    write("partita-id","Partita "+partita.id);
-    write("stato-partita",stati[partita.stato]??"Stato non disponibile");
+    write("partita-id",t("Partita ")+partita.id);
+    write("stato-partita",stati[partita.stato]??t("Stato non disponibile"));
     $("stato-partita").className="badge "+(partita.stato==="in_corso"?"live":partita.stato==="in_pausa"?"pause":"done");
-    write("fase-partita",partita.stato==="terminata"?"Conclusa":fasi[partita.fase]??"—");
+    write("fase-partita",partita.stato==="terminata"?t("Conclusa"):fasi[partita.fase]??"—");
     write("numero-turno",partita.numero_turno??"—");write("totale-duelli",fmt.format(count));write("totale-vite",fmt.format(vite));
     write("stat-vite",fmt.format(vite));write("stat-duelli",fmt.format(count));write("stat-attivi",fmt.format(attivi.length));
-    write("attivi",attivi.length+" concorrenti attivi su "+concorrenti.length);
+    write("attivi",attivi.length+t(" concorrenti attivi su ")+concorrenti.length);
     const chiamato=partita.fase==="attacco"?partita.turno_attuale:partita.fase==="risposta"?partita.concorrente_chiamato:null;
     if(partita.stato==="terminata"){
-        write("turno-attuale",attivi.length===1?"Vince "+attivi[0].id:"Partita conclusa");
-        write("turno-descrizione","La competizione è terminata.");
+        write("turno-attuale",attivi.length===1?t("Vince ")+attivi[0].id:t("Partita conclusa"));
+        write("turno-descrizione",t("La competizione è terminata."));
     }else if(partita.stato==="in_pausa"){
-        write("turno-attuale","Partita in pausa");write("turno-descrizione","Turno previsto: "+(partita.turno_attuale??"—"));
+        write("turno-attuale",t("Partita in pausa"));write("turno-descrizione",t("Turno previsto: ")+(partita.turno_attuale??"—"));
     }else{
-        write("turno-attuale",chiamato?"Concorrente "+chiamato:partita.fase==="arbitraggio"?"Arbitraggio in corso":partita.fase==="risposta"?"In attesa della risposta":"In attesa del turno");
-        write("turno-descrizione",partita.fase==="attacco"?"Deve scegliere un avversario e lanciare la sfida.":partita.fase==="risposta"?"Il difensore è chiamato a rispondere.":"In attesa del verdetto ufficiale.");
+        write("turno-attuale",chiamato?t("Concorrente ")+chiamato:partita.fase==="arbitraggio"?t("Arbitraggio in corso"):partita.fase==="risposta"?t("In attesa della risposta"):t("In attesa del turno"));
+        write("turno-descrizione",partita.fase==="attacco"?t("Deve scegliere un avversario e lanciare la sfida."):partita.fase==="risposta"?t("Il difensore è chiamato a rispondere."):t("In attesa del verdetto ufficiale."));
     }
     const grid=$("classifica-cards");grid.replaceChildren();
     const sorted=[...concorrenti].sort((a,b)=>n(b.vite)-n(a.vite)||String(a.id).localeCompare(String(b.id)));
@@ -296,56 +304,56 @@ function core(partita,concorrenti,count){
         const rank=1+sorted.filter(x=>n(x.vite)>n(c.vite)).length;
         const card=el("article",undefined,"player"+(current?" current":"")+(!active?" out":""));
         const top=el("div",undefined,"player-top");
-        top.append(el("span",c.id,"letter"),el("span",active?"#"+rank:"Eliminato","rank"));card.append(top);
-        card.append(el("p","Concorrente "+c.id,"player-name"));
-        const lives=el("p",fmt.format(n(c.vite)),"life");lives.append(el("span"," vite","life-label"));card.append(lives);
+        top.append(el("span",c.id,"letter"),el("span",active?"#"+rank:t("Eliminato"),"rank"));card.append(top);
+        card.append(el("p",t("Concorrente ")+c.id,"player-name"));
+        const lives=el("p",fmt.format(n(c.vite)),"life");lives.append(el("span",t(" vite"),"life-label"));card.append(lives);
         const track=el("div",undefined,"track"),bar=el("span");bar.style.width=(vite>0?Math.max(0,Math.min(100,n(c.vite)/vite*100)):0)+"%";track.setAttribute("aria-hidden","true");track.append(bar);card.append(track);
-        card.append(el("p",fmt.format(vite>0?Math.round(n(c.vite)/vite*100):0)+"% delle vite in gioco","share"));
-        card.append(el("span",current?"Di turno":active?"Attivo":"Eliminato","badge "+(current?"done":active?"live":"")));grid.append(card);
+        card.append(el("p",fmt.format(vite>0?Math.round(n(c.vite)/vite*100):0)+t("% delle vite in gioco"),"share"));
+        card.append(el("span",current?t("Di turno"):active?t("Attivo"):t("Eliminato"),"badge "+(current?"done":active?"live":"")));grid.append(card);
     }
-    if(!sorted.length)grid.append(el("p","Nessun concorrente disponibile.","empty"));
+    if(!sorted.length)grid.append(el("p",t("Nessun concorrente disponibile."),"empty"));
 }
 function punteggi(d){
     const box=el("div",undefined,"criteria");
-    for(const [name,key] of [["Aderenza","aderenza"],["Non evasività","non_evasivita"],["Qualità","qualita"]])box.append(el("span",name+" "+(d[key]??"—")+"/1"));
+    for(const [name,key] of [[t("Aderenza"),"aderenza"],[t("Non evasività"),"non_evasivita"],[t("Qualità"),"qualita"]])box.append(el("span",name+" "+(d[key]??"—")+"/1"));
     return box;
 }
 function latest(rows){
     const d=rows[0];const sig=JSON.stringify(d??null);if(sig===snapshotLatest)return;snapshotLatest=sig;
     const box=$("ultimo-duello");box.replaceChildren();
     write("ultimo-data",d?date(d.data_duello):"");
-    if(!d){box.append(el("p","Nessun duello concluso.","empty"));return;}
+    if(!d){box.append(el("p",t("Nessun duello concluso."),"empty"));return;}
     const v=el("h3",d.attaccante+" ","versus");v.append(el("span","vs","vs"),document.createTextNode(" "+d.difensore));box.append(v);
-    box.append(el("p","Vincitore: "+(d.vincitore??"—")+" · "+(d.punteggio??"—")+"/3","winner"),el("p","Turno "+d.numero_turno,"muted"),punteggi(d));
-    const b=el("button","Leggi domanda, risposta e verdetto →","action");b.type="button";b.addEventListener("click",async()=>{await goPage(0);const first=$("duelli").querySelector("details");if(first){first.open=true;first.scrollIntoView({block:"start"});}});box.append(b);
+    box.append(el("p",t("Vincitore: ")+(d.vincitore??"—")+" · "+(d.punteggio??"—")+"/3","winner"),el("p",t("Turno ")+d.numero_turno,"muted"),punteggi(d));
+    const b=el("button",t("Leggi domanda, risposta e verdetto →"),"action");b.type="button";b.addEventListener("click",async()=>{await goPage(0);const first=$("duelli").querySelector("details");if(first){first.open=true;first.scrollIntoView({block:"start"});}});box.append(b);
 }
 async function getDetail(id){
     if(detailsCache.has(String(id)))return detailsCache.get(String(id));
     if(mode==="legacy"){
-        const d=legacyRows.find(x=>String(x.id)===String(id));if(!d)throw new Error("Dettaglio non disponibile");return d;
+        const d=legacyRows.find(x=>String(x.id)===String(id));if(!d)throw new Error(t("Dettaglio non disponibile"));return d;
     }
     const {data,error}=await supabase.from("duelli").select(TESTI).eq("partita_id",PARTITA).eq("id",id).maybeSingle();
-    if(error||!data)throw new Error("Dettaglio non disponibile");
+    if(error||!data)throw new Error(t("Dettaglio non disponibile"));
     if(detailsCache.size>=24)detailsCache.delete(detailsCache.keys().next().value);
     detailsCache.set(String(id),data);return data;
 }
 function textBlock(body,title,value){
-    const div=el("div");div.append(el("h3",title),el("p",value??"Non disponibile","text"));body.append(div);
+    const div=el("div");div.append(el("h3",title),el("p",value??t("Non disponibile"),"text"));body.append(div);
 }
 function archive(rows){
     const sig=JSON.stringify([page,rows]);if(sig===snapshotArchive){pagination();return;}snapshotArchive=sig;
     const container=$("duelli");container.replaceChildren();
-    if(!rows.length)container.append(el("p","Nessun duello registrato.","empty"));
+    if(!rows.length)container.append(el("p",t("Nessun duello registrato."),"empty"));
     for(const d of rows){
         const det=el("details"),sum=el("summary"),left=el("span",undefined,"summary-main");
-        left.append(el("span","Turno "+d.numero_turno,"summary-round"),el("strong",d.attaccante+" vs "+d.difensore),el("span","Vince "+(d.vincitore??"—")+" · "+(d.punteggio??"—")+"/3","score"));
+        left.append(el("span",t("Turno ")+d.numero_turno,"summary-round"),el("strong",d.attaccante+" vs "+d.difensore),el("span",t("Vince ")+(d.vincitore??"—")+" · "+(d.punteggio??"—")+"/3","score"));
         sum.append(left,el("span",date(d.data_duello),"muted"));
-        const body=el("div",undefined,"archive-body");body.append(el("p","Apri il duello per leggere i testi.","muted"));det.append(sum,body);container.append(det);
+        const body=el("div",undefined,"archive-body");body.append(el("p",t("Apri il duello per leggere i testi."),"muted"));det.append(sum,body);container.append(det);
         let loaded=false,loading=false;
         det.addEventListener("toggle",async()=>{
-            if(!det.open||loaded||loading)return;loading=true;body.replaceChildren(el("p","Caricamento dei testi…","muted"));
-            try{const x=await getDetail(d.id);body.replaceChildren();body.append(punteggi(d));textBlock(body,"Domanda",x.domanda);textBlock(body,"Risposta",x.risposta??"Nessuna risposta");textBlock(body,"Motivazione del verdetto",x.verdetto);body.append(el("p","Attacco: "+date(x.attacco_il)+" · Risposta: "+date(x.risposta_il)+" · Verdetto: "+date(x.data_duello??d.data_duello),"times"));loaded=true;}
-            catch{body.replaceChildren(el("p","Impossibile caricare i testi. Chiudi e riapri il duello per riprovare.","muted"));}
+            if(!det.open||loaded||loading)return;loading=true;body.replaceChildren(el("p",t("Caricamento dei testi…"),"muted"));
+            try{const x=await getDetail(d.id);body.replaceChildren();body.append(punteggi(d));textBlock(body,t("Domanda"),x.domanda);textBlock(body,t("Risposta"),x.risposta??t("Nessuna risposta"));textBlock(body,t("Motivazione del verdetto"),x.verdetto);body.append(el("p",t("Attacco: ")+date(x.attacco_il)+t(" · Risposta: ")+date(x.risposta_il)+t(" · Verdetto: ")+date(x.data_duello??d.data_duello),"times"));loaded=true;}
+            catch{body.replaceChildren(el("p",t("Impossibile caricare i testi. Chiudi e riapri il duello per riprovare."),"muted"));}
             finally{loading=false;}
         });
     }pagination();
@@ -353,8 +361,8 @@ function archive(rows){
 function availableTotal(){return mode==="legacy"?legacyRows.length:total;}
 function pagination(){
     const available=availableTotal(),pages=Math.max(1,Math.ceil(available/PAGE));
-    write("pagina","Pagina "+(page+1)+" di "+pages);
-    write("archivio-info",mode==="legacy"&&available<total?"Ultimi "+available+" di "+total+" duelli":fmt.format(total)+" duelli archiviati");
+    write("pagina",t("Pagina ")+(page+1)+t(" di ")+pages);
+    write("archivio-info",mode==="legacy"&&available<total?t("Ultimi ")+available+t(" di ")+total+t(" duelli"):fmt.format(total)+t(" duelli archiviati"));
     $("precedente").disabled=page===0;$("successiva").disabled=page>=pages-1;
 }
 async function goPage(wanted){
@@ -366,15 +374,15 @@ async function goPage(wanted){
     try{
         const {data,error}=await supabase.from("duelli").select(META).eq("partita_id",PARTITA).order("numero_turno",{ascending:false}).range(target*PAGE,target*PAGE+PAGE-1);
         if(version!==pageVersion)return;if(error)throw error;page=target;archive(data??[]);
-    }catch{if(version===pageVersion){pagination();write("archivio-info","Pagina non disponibile. Riprova.");}}
+    }catch{if(version===pageVersion){pagination();write("archivio-info",t("Pagina non disponibile. Riprova."));}}
 }
 function renderEvents(id,rows,kind){
     const box=$(id);box.replaceChildren();
-    if(!rows.length){box.append(el("p",kind==="diplomazia"?"Nessuna dichiarazione diplomatica.":"Nessuna penalità applicata.","empty"));return;}
+    if(!rows.length){box.append(el("p",kind==="diplomazia"?t("Nessuna dichiarazione diplomatica."):t("Nessuna penalità applicata."),"empty"));return;}
     for(const e of rows){
         const item=el("article",undefined,"event");
-        if(kind==="diplomazia"){item.append(el("strong","Concorrente "+e.concorrente+" → "+(e.destinatario??"Tutti")),el("p",e.tipo??"","muted"),el("p",e.messaggio??""));}
-        else{item.append(el("strong","Concorrente "+e.concorrente+" · −"+(e.vite_perse??"—")+" vite"),el("p",e.motivo??""),el("p","Turno "+(e.numero_turno??"—")+" · "+(fasi[e.fase]??e.fase??"—"),"muted"));}
+        if(kind==="diplomazia"){item.append(el("strong",t("Concorrente ")+e.concorrente+" → "+(e.destinatario??t("Tutti"))),el("p",e.tipo??"","muted"),el("p",e.messaggio??""));}
+        else{item.append(el("strong",t("Concorrente ")+e.concorrente+" · −"+(e.vite_perse??"—")+t(" vite")),el("p",e.motivo??""),el("p",t("Turno ")+(e.numero_turno??"—")+" · "+(fasi[e.fase]??e.fase??"—"),"muted"));}
         item.append(el("time",date(e.data_evento)));box.append(item);
     }
 }
@@ -387,14 +395,14 @@ async function events(force){
         if(!d.error)renderEvents("diplomazia-lista",d.data??[],"diplomazia");else throw d.error;
         if(!p.error)renderEvents("penalita-lista",p.data??[],"penalita");else throw p.error;
         lastEvents=Date.now();
-    }catch{if(!lastEvents){write("diplomazia-lista","Registro eventi non disponibile.");write("penalita-lista","Registro eventi non disponibile.");}lastEvents=Date.now();}
+    }catch{if(!lastEvents){write("diplomazia-lista",t("Registro eventi non disponibile."));write("penalita-lista",t("Registro eventi non disponibile."));}lastEvents=Date.now();}
 }
 async function direct(force){
     const [p,c,d]=await Promise.all([
         supabase.from("partite").select("id,stato,turno_attuale,numero_turno,fase,concorrente_chiamato").eq("id",PARTITA).maybeSingle(),
         supabase.from("concorrenti").select("id,vite,stato").order("id"),
         supabase.from("duelli").select(META,{count:"exact"}).eq("partita_id",PARTITA).order("numero_turno",{ascending:false}).range(0,PAGE-1)]);
-    if(p.error||c.error||d.error||!p.data||!Array.isArray(c.data)||c.data.length!==4||!Array.isArray(d.data)||!Number.isInteger(d.count))throw p.error??c.error??d.error??new Error("Dati incompleti");
+    if(p.error||c.error||d.error||!p.data||!Array.isArray(c.data)||c.data.length!==4||!Array.isArray(d.data)||!Number.isInteger(d.count))throw p.error??c.error??d.error??new Error(t("Dati incompleti"));
     const cambiato=total!==d.count;total=d.count;latestRows=d.data;
     core(p.data,c.data,total);latest(latestRows);
     if(page===0)archive(latestRows);else if(cambiato||force)await goPage(page);else pagination();
@@ -402,7 +410,7 @@ async function direct(force){
 }
 async function legacy(){
     const {data,error}=await supabase.rpc("arena_stato_pubblico");
-    if(error||!data?.partita||!Array.isArray(data.concorrenti)||!Array.isArray(data.duelli))throw error??new Error("Dati incompleti");
+    if(error||!data?.partita||!Array.isArray(data.concorrenti)||!Array.isArray(data.duelli))throw error??new Error(t("Dati incompleti"));
     mode="legacy";legacyRows=[...data.duelli].sort((a,b)=>n(b.numero_turno)-n(a.numero_turno));total=n(data.totale_duelli);
     page=Math.min(page,Math.max(0,Math.ceil(legacyRows.length/PAGE)-1));latestRows=legacyRows.slice(0,PAGE);
     core(data.partita,data.concorrenti,total);latest(latestRows);archive(legacyRows.slice(page*PAGE,(page+1)*PAGE));
@@ -414,8 +422,8 @@ async function refresh(force=false){
     busy=true;$("aggiorna").disabled=true;
     try{
         if(mode==="legacy")await legacy();else{try{await direct(force);}catch{await legacy();}}
-        write("connessione","● Online · aggiornato alle "+new Date().toLocaleTimeString("it-IT",{timeZone:"Europe/Rome"})+(mode==="legacy"?" · compatibilità":""));$("connessione").className="online";
-    }catch{write("connessione","● Aggiornamento non riuscito. I dati eventualmente visibili non sono aggiornati.");$("connessione").className="offline";}
+        write("connessione",t("● Online · aggiornato alle ")+new Date().toLocaleTimeString((window.ArenaI18n?.locale ?? "it-IT"),{timeZone:"Europe/Rome"})+(mode==="legacy"?t(" · compatibilità"):""));$("connessione").className="online";
+    }catch{write("connessione",t("● Aggiornamento non riuscito. I dati eventualmente visibili non sono aggiornati."));$("connessione").className="offline";}
     finally{busy=false;$("aggiorna").disabled=false;schedule();}
 }
 $("aggiorna").addEventListener("click",()=>refresh(true));
