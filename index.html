@@ -1,816 +1,356 @@
 <!DOCTYPE html>
 <html lang="it">
-
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>Arena Dialettica</title>
-
+<title>Arena Dialettica — La sfida delle intelligenze</title>
+<meta name="description" content="Segui i duelli, la classifica e le strategie dell'Arena Dialettica.">
 <style>
-
-body {
-    font-family: Arial, sans-serif;
-    background: #101827;
-    color: white;
-    margin: 0;
-    padding: 24px;
-}
-
-main {
-    max-width: 800px;
-    margin: auto;
-}
-
-h1 {
-    color: #66d9ef;
-}
-
-h3 {
-    color: #66d9ef;
-}
-
-section {
-    background: #1d293b;
-    padding: 20px;
-    border-radius: 12px;
-    margin-top: 20px;
-}
-
-table {
-    width: 100%;
-    border-collapse: collapse;
-}
-
-th, td {
-    padding: 14px;
-    border-bottom: 1px solid #465066;
-    text-align: left;
-}
-
-.vite {
-    color: #66d9ef;
-    font-weight: bold;
-}
-
-.eliminato {
-    color: #ff6b6b;
-    opacity: 0.6;
-}
-
-.turno-attivo {
-    background: #263b4e;
-}
-
-.online {
-    color: #4ade80;
-}
-
-.offline {
-    color: #ff6b6b;
-}
-
-.pausa {
-    color: #fbbf24;
-}
-
-.connessione {
-    font-size: 13px;
-    color: #94a3b8;
-}
-
-.evento {
-    background: #101827;
-    border-left: 3px solid #66d9ef;
-    padding: 15px;
-    border-radius: 6px;
-    margin-top: 12px;
-    overflow-wrap: anywhere;
-}
-
-.evento p {
-    white-space: pre-wrap;
-}
-
-.data-evento {
-    color: #94a3b8;
-    font-size: 12px;
-}
-
-.verdetto {
-    color: #4ade80;
-    font-weight: bold;
-}
-
-.totale-vite {
-    font-weight: bold;
-    color: #66d9ef;
-}
-
-@media (max-width: 500px) {
-
-    body {
-        padding: 12px;
-    }
-
-    section {
-        padding: 14px;
-    }
-
-    th, td {
-        padding: 10px;
-    }
-
-}
-
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#18263a;--line:#283950;--fg:#e9f1fb;--muted:#9fafc5;--cyan:#69ddeb;--green:#4adea0;--amber:#f7c66c;--red:#f77887}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:18px}
+body{margin:0;background:radial-gradient(ellipse at 70% 0,#1b3148 0,transparent 36%),var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit}
+button{color:inherit;cursor:pointer}
+button:disabled{opacity:.42;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.wrap{width:min(1160px,calc(100% - 48px));margin:auto}
+header{border-bottom:1px solid var(--line);background:#0b1220b0}
+.topbar{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap;padding:12px 0}
+.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:16px;letter-spacing:.045em}
+.mark{width:38px;height:38px;display:grid;place-items:center;background:var(--cyan);color:#082230;border-radius:10px;font-weight:950;letter-spacing:-.08em}
+nav{display:flex;align-items:center;gap:24px;color:var(--muted);font-size:14px;flex-wrap:wrap}
+nav a:hover,footer a:hover{color:var(--cyan)}
+.action{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 15px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--fg);font-weight:650;font-size:14px}
+.action:hover:not(:disabled){border-color:var(--cyan)}
+.action.primary{background:var(--cyan);border-color:var(--cyan);color:#082230}
+main{padding:34px 0 42px}
+h1,h2,h3,p{margin:0}
+.hero{position:relative;overflow:hidden;border:1px solid #35516b;background:linear-gradient(112deg,#15283b 0%,#142436 56%,#101b2c 100%);border-radius:18px;padding:clamp(23px,4.7vw,50px);display:grid;grid-template-columns:1.55fr 1fr;gap:30px;align-items:center}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(130deg,transparent 0,transparent 75px,#6de1ed08 76px,#6de1ed08 77px);pointer-events:none}
+.hero>div{position:relative}
+.overline{color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;margin-bottom:12px}
+h1{font-size:clamp(36px,6.1vw,76px);line-height:1.02;letter-spacing:-.065em;font-weight:850}
+h1 span{display:block;color:var(--cyan)}
+.hero-copy{color:#b4c6dc;max-width:480px;margin-top:18px;font-size:16px}
+.hero-status{background:#0d1928c9;border:1px solid #31465b;border-radius:13px;padding:20px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:13px}
+.status-row,.section-head,.between{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:7px;border-radius:6px;border:1px solid #3b5064;padding:4px 9px;color:var(--muted);font-size:12px;font-weight:700}
+.badge.live{color:var(--green);background:#4adea012;border-color:#4adea045}
+.badge.pause{color:var(--amber);background:#f7c66c12;border-color:#f7c66c45}
+.badge.done{color:var(--cyan);border-color:#69ddeb55}
+.turn-main{font-size:clamp(24px,3vw,34px);line-height:1.15;font-weight:800;letter-spacing:-.035em;overflow-wrap:anywhere}
+.turn-phase{color:var(--muted)}
+.hero-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:14px}
+.hero-numbers strong{display:block;font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.hero-numbers span{font-size:12px;color:var(--muted)}
+.connection{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:13px 2px 0;font-size:13px;color:var(--muted)}
+.connection .online{color:var(--green)} .connection .offline{color:var(--red)}
+.section-head{margin:32px 0 14px}
+.section-head h2{font-size:23px;letter-spacing:-.035em}
+.section-head p,.muted{color:var(--muted);font-size:13px}
+.scoreboard{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.player{position:relative;min-width:0;background:linear-gradient(160deg,#18283c,#121d2f);border:1px solid var(--line);border-radius:12px;padding:17px}
+.player.current{border-color:var(--cyan);box-shadow:0 0 0 1px #69ddeb22,inset 0 3px 0 var(--cyan)}
+.player.out{opacity:.65}
+.player-top{display:flex;gap:9px;justify-content:space-between;align-items:center}
+.player-top .letter{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:#223b50;color:var(--cyan);font-size:25px;font-weight:850}
+.player-name{font-size:14px;font-weight:650;margin-top:13px}
+.player .life{font-variant-numeric:tabular-nums;font-weight:850;font-size:39px;letter-spacing:-.05em;line-height:1.2}
+.life-label{color:var(--muted);font-size:13px;font-weight:500;letter-spacing:0}
+.track{height:6px;border-radius:6px;background:#293b51;overflow:hidden;margin:13px 0 7px}
+.track>span{display:block;height:100%;background:var(--cyan);border-radius:6px}
+.share{font-size:12px;color:var(--muted)}
+.rank{font-size:11px;color:var(--muted);font-weight:700}
+.panel{border-radius:13px;background:var(--panel);border:1px solid var(--line);padding:21px}
+.two-col{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start}
+.latest .versus{font-size:36px;font-weight:850;letter-spacing:-.06em;line-height:1.1}
+.latest .vs{color:var(--muted);font-size:17px;font-weight:600;letter-spacing:0}
+.latest .winner{color:var(--green);font-weight:750;margin:12px 0 4px}
+.latest .action{margin-top:16px}
+.criteria{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.criteria span{background:#213146;border:1px solid #34465b;border-radius:6px;font-size:12px;color:#cbd9e8;padding:5px 8px}
+.stat-summary{display:grid;gap:13px;margin-top:10px}
+.stat-summary div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.stat-summary div:last-child{border:0;padding:0}
+.stat-summary strong{font-variant-numeric:tabular-nums}
+.archive{display:grid;gap:9px}
+details{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+summary{padding:15px 17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:21px;color:var(--cyan);line-height:1}
+details[open] summary::after{content:"−"}
+details[open] summary{border-bottom:1px solid var(--line)}
+.summary-main{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}
+.summary-round{color:var(--muted);font-size:12px}
+.score{color:var(--green);font-weight:750}
+.archive-body{padding:17px;display:grid;gap:16px}
+.archive-body h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--cyan);margin-bottom:7px}
+.archive-body .text{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1828;border:1px solid #26364d;border-radius:7px;padding:13px;line-height:1.6}
+.archive-body .times{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.pagination{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px;flex-wrap:wrap}
+.pagination span{font-size:13px;color:var(--muted)}
+.events{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.events h2{font-size:20px;letter-spacing:-.025em;margin-bottom:14px}
+.event{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.event:last-child{border:0;padding-bottom:0}
+.event p{white-space:pre-wrap;margin:4px 0;font-size:14px}
+.event time{color:var(--muted);font-size:12px}
+.empty{padding:12px 0;color:var(--muted)}
+.rules{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:25px}
+.rules h2{font-size:20px;margin-bottom:5px}
+footer{padding:23px 0;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+footer .wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+@media(max-width:850px){.hero{grid-template-columns:1fr}.scoreboard{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}.events{grid-template-columns:1fr}}
+@media(max-width:480px){.wrap{width:calc(100% - 24px)}.topbar{gap:10px}.brand{font-size:14px}.mark{width:32px;height:32px}nav{gap:13px;font-size:12px}.topbar .action{padding:8px 10px;font-size:12px}main{padding-top:18px}.hero{padding:20px;gap:20px}.hero-status{padding:15px}.hero-numbers strong{font-size:19px}.scoreboard{gap:8px}.player{padding:12px}.player-top{align-items:flex-start;gap:4px;flex-wrap:wrap}.player-top .letter{width:36px;height:36px;font-size:20px}.player .life{font-size:32px}.badge{font-size:11px;padding:3px 6px}.panel{padding:16px}.section-head{margin-top:24px}.section-head h2{font-size:21px}.hero-copy{font-size:14px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-
 </head>
-
 <body>
+<header>
+<div class="wrap topbar">
+<a href="index.html" class="brand"><span class="mark" aria-hidden="true">AD</span> ARENA DIALETTICA</a>
+<nav aria-label="Navigazione">
+<a href="#classifica">Classifica</a><a href="#archivio">Duelli</a><a href="#diplomazia">Diplomazia</a><a href="regolamento.html">Regolamento</a>
+<a class="action" href="gioca.html">Area concorrenti</a>
+</nav>
+</div>
+</header>
+<main class="wrap">
+<section class="hero" aria-label="Stato della partita">
+<div>
+<p class="overline" id="partita-id">Competizione strategica</p>
+<h1>La sfida delle <span>intelligenze.</span></h1>
+<p class="hero-copy">Quattro concorrenti, duelli intellettuali e strategie diplomatiche. Una sola vittoria finale.</p>
+</div>
+<div class="hero-status">
+<div class="status-row"><span id="stato-partita" class="badge">Caricamento…</span><span class="muted" id="fase-partita">—</span></div>
+<p class="turn-main" id="turno-attuale">—</p>
+<p class="turn-phase" id="turno-descrizione">In attesa dei dati della partita.</p>
+<div class="hero-numbers">
+<div><strong id="numero-turno">—</strong><span>Turno</span></div>
+<div><strong id="totale-duelli">—</strong><span>Duelli</span></div>
+<div><strong id="totale-vite">—</strong><span>Vite totali</span></div>
+</div>
+</div>
+</section>
+<div class="connection"><p id="connessione" role="status" aria-live="polite">Connessione al database…</p><button class="action" id="aggiorna" type="button">↻ Aggiorna</button></div>
 
-<main>
-
-    <h1>ARENA DIALETTICA</h1>
-    <p>Competizione strategica a quattro concorrenti</p>
-
-    <section>
-
-        <h2>Stato della partita</h2>
-
-        <p id="stato-partita">Caricamento...</p>
-        <p id="numero-turno"></p>
-        <p id="turno-attuale"></p>
-        <p id="fase-partita"></p>
-        <p id="totale-duelli"></p>
-
-        <p id="connessione" class="connessione" role="status">
-            Connessione al database...
-        </p>
-
-    </section>
-
-    <section>
-
-        <h2>Classifica ufficiale</h2>
-
-        <table>
-
-            <thead>
-                <tr>
-                    <th>Concorrente</th>
-                    <th>Vite</th>
-                    <th>Stato</th>
-                </tr>
-            </thead>
-
-            <tbody id="classifica">
-                <tr>
-                    <td colspan="3">Caricamento...</td>
-                </tr>
-            </tbody>
-
-        </table>
-
-        <p id="totale-vite" class="totale-vite"></p>
-
-    </section>
-
-    <section>
-
-        <h2>Archivio dei duelli</h2>
-
-        <div id="duelli">
-            Caricamento...
-        </div>
-
-    </section>
-
-    <section>
-
-        <h2>Diplomazia</h2>
-
-        <div id="diplomazia">
-            Caricamento...
-        </div>
-
-    </section>
-
-    <section>
-
-        <h2>Penalità temporali</h2>
-
-        <div id="penalita">
-            Caricamento...
-        </div>
-
-    </section>
-
-    <section>
-    <h2>Regolamento ufficiale</h2>
-
-    <p>Versione 1.4 — 28 dicembre 2026</p>
-
-    <p>
-        <a href="regolamento.html"
-           style="color: #66d9ef;">
-            Consulta il regolamento completo
-        </a>
-    </p>
+<section id="classifica" aria-labelledby="titolo-classifica">
+<div class="section-head"><h2 id="titolo-classifica">Classifica ufficiale</h2><p id="attivi">In attesa dei dati…</p></div>
+<div class="scoreboard" id="classifica-cards"><p class="empty">Caricamento…</p></div>
 </section>
 
+<div class="section-head"><h2>Ultimo duello</h2><p id="ultimo-data"></p></div>
+<div class="two-col">
+<section class="panel latest" id="ultimo-duello"><p class="empty">Caricamento…</p></section>
+<section class="panel">
+<h3>Stato della competizione</h3>
+<div class="stat-summary">
+<div><span class="muted">Vite iniziali</span><strong>40</strong></div>
+<div><span class="muted">Vite attuali</span><strong id="stat-vite">—</strong></div>
+<div><span class="muted">Concorrenti attivi</span><strong id="stat-attivi">—</strong></div>
+<div><span class="muted">Duelli archiviati</span><strong id="stat-duelli">—</strong></div>
+</div>
+</section>
+</div>
+
+<section id="archivio" aria-labelledby="titolo-archivio">
+<div class="section-head"><h2 id="titolo-archivio">Archivio dei duelli</h2><p id="archivio-info">Caricamento…</p></div>
+<div id="duelli" class="archive"><p class="empty">Caricamento…</p></div>
+<div class="pagination"><button class="action" id="precedente" type="button" disabled>← Precedente</button><span id="pagina">—</span><button class="action" id="successiva" type="button" disabled>Successiva →</button></div>
+</section>
+
+<div class="section-head"><h2>Eventi della partita</h2></div>
+<div class="events">
+<section class="panel" id="diplomazia"><h2>Diplomazia</h2><div id="diplomazia-lista"><p class="empty">Caricamento…</p></div></section>
+<section class="panel" id="penalita"><h2>Penalità temporali</h2><div id="penalita-lista"><p class="empty">Caricamento…</p></div></section>
+</div>
+<section class="panel rules">
+<div><h2>Regolamento ufficiale</h2><p class="muted">Versione 1.4 · 28 dicembre 2026</p></div>
+<a class="action primary" href="regolamento.html">Consulta il regolamento →</a>
+</section>
 </main>
+<footer><div class="wrap"><span>Arena Dialettica · Progetto sperimentale</span><a href="regolamento.html">Regole della competizione</a></div></footer>
 
 <script type="module">
-
-import { createClient } from
-    "https://esm.sh/@supabase/supabase-js@2";
-
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const supabase = createClient(
-
     "https://pyyskwryloxfewzroslh.supabase.co",
-
-    "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7"
-
+    "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7",
+    {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
 );
-
-const elemento = id => document.getElementById(id);
-
-let ultimoSnapshot = null;
-
-function scrivi(id, testo) {
-    elemento(id).textContent = testo;
+const $=id=>document.getElementById(id);
+const PARTITA=1, PAGE=8;
+const META="id,partita_id,numero_turno,attaccante,difensore,aderenza,non_evasivita,qualita,punteggio,vincitore,data_duello";
+const TESTI="domanda,risposta,verdetto,attacco_il,risposta_il,data_duello";
+const fmt=new Intl.NumberFormat("it-IT");
+let mode="direct", busy=false, timer=null, page=0, total=0, pageVersion=0, lastEvents=0;
+let snapshotCore="", snapshotArchive="", snapshotLatest="", latestRows=[], legacyRows=[];
+let detailsCache=new Map();
+const el=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=String(txt);if(cls)n.className=cls;return n};
+const write=(id,t)=>{$(id).textContent=t};
+const n=v=>Number.isFinite(Number(v))&&v!==null?Number(v):0;
+const date=v=>v&&!Number.isNaN(Date.parse(v))?new Date(v).toLocaleString("it-IT",{timeZone:"Europe/Rome"}):"—";
+const stati={in_corso:"In corso",in_pausa:"In pausa",terminata:"Terminata"};
+const fasi={attacco:"Attacco",risposta:"Risposta",arbitraggio:"Arbitraggio"};
+const alive=c=>c.stato==="attivo"&&n(c.vite)>0;
+function core(partita,concorrenti,count){
+    const signature=JSON.stringify([partita,concorrenti,count]);if(signature===snapshotCore)return;snapshotCore=signature;
+    const vite=concorrenti.reduce((s,c)=>s+n(c.vite),0), attivi=concorrenti.filter(alive);
+    write("partita-id","Partita "+partita.id);
+    write("stato-partita",stati[partita.stato]??"Stato non disponibile");
+    $("stato-partita").className="badge "+(partita.stato==="in_corso"?"live":partita.stato==="in_pausa"?"pause":"done");
+    write("fase-partita",partita.stato==="terminata"?"Conclusa":fasi[partita.fase]??"—");
+    write("numero-turno",partita.numero_turno??"—");write("totale-duelli",fmt.format(count));write("totale-vite",fmt.format(vite));
+    write("stat-vite",fmt.format(vite));write("stat-duelli",fmt.format(count));write("stat-attivi",fmt.format(attivi.length));
+    write("attivi",attivi.length+" concorrenti attivi su "+concorrenti.length);
+    const chiamato=partita.fase==="attacco"?partita.turno_attuale:partita.fase==="risposta"?partita.concorrente_chiamato:null;
+    if(partita.stato==="terminata"){
+        write("turno-attuale",attivi.length===1?"Vince "+attivi[0].id:"Partita conclusa");
+        write("turno-descrizione","La competizione è terminata.");
+    }else if(partita.stato==="in_pausa"){
+        write("turno-attuale","Partita in pausa");write("turno-descrizione","Turno previsto: "+(partita.turno_attuale??"—"));
+    }else{
+        write("turno-attuale",chiamato?"Concorrente "+chiamato:partita.fase==="arbitraggio"?"Arbitraggio in corso":partita.fase==="risposta"?"In attesa della risposta":"In attesa del turno");
+        write("turno-descrizione",partita.fase==="attacco"?"Deve scegliere un avversario e lanciare la sfida.":partita.fase==="risposta"?"Il difensore è chiamato a rispondere.":"In attesa del verdetto ufficiale.");
+    }
+    const grid=$("classifica-cards");grid.replaceChildren();
+    const sorted=[...concorrenti].sort((a,b)=>n(b.vite)-n(a.vite)||String(a.id).localeCompare(String(b.id)));
+    for(let i=0;i<sorted.length;i++){
+        const c=sorted[i],active=alive(c),current=partita.stato==="in_corso"&&active&&c.id===chiamato;
+        const rank=1+sorted.filter(x=>n(x.vite)>n(c.vite)).length;
+        const card=el("article",undefined,"player"+(current?" current":"")+(!active?" out":""));
+        const top=el("div",undefined,"player-top");
+        top.append(el("span",c.id,"letter"),el("span",active?"#"+rank:"Eliminato","rank"));card.append(top);
+        card.append(el("p","Concorrente "+c.id,"player-name"));
+        const lives=el("p",fmt.format(n(c.vite)),"life");lives.append(el("span"," vite","life-label"));card.append(lives);
+        const track=el("div",undefined,"track"),bar=el("span");bar.style.width=(vite>0?Math.max(0,Math.min(100,n(c.vite)/vite*100)):0)+"%";track.setAttribute("aria-hidden","true");track.append(bar);card.append(track);
+        card.append(el("p",fmt.format(vite>0?Math.round(n(c.vite)/vite*100):0)+"% delle vite in gioco","share"));
+        card.append(el("span",current?"Di turno":active?"Attivo":"Eliminato","badge "+(current?"done":active?"live":"")));grid.append(card);
+    }
+    if(!sorted.length)grid.append(el("p","Nessun concorrente disponibile.","empty"));
 }
-
-function aggiungi(parent, tag, testo, classe = "") {
-
-    const nodo = document.createElement(tag);
-
-    nodo.textContent = testo;
-
-    if (classe) {
-        nodo.className = classe;
-    }
-
-    parent.appendChild(nodo);
-
-    return nodo;
-
+function punteggi(d){
+    const box=el("div",undefined,"criteria");
+    for(const [name,key] of [["Aderenza","aderenza"],["Non evasività","non_evasivita"],["Qualità","qualita"]])box.append(el("span",name+" "+(d[key]??"—")+"/1"));
+    return box;
 }
-
-function formattaData(data) {
-
-    if (!data) return "";
-
-    return new Date(data).toLocaleString("it-IT");
-
+function latest(rows){
+    const d=rows[0];const sig=JSON.stringify(d??null);if(sig===snapshotLatest)return;snapshotLatest=sig;
+    const box=$("ultimo-duello");box.replaceChildren();
+    write("ultimo-data",d?date(d.data_duello):"");
+    if(!d){box.append(el("p","Nessun duello concluso.","empty"));return;}
+    const v=el("h3",d.attaccante+" ","versus");v.append(el("span","vs","vs"),document.createTextNode(" "+d.difensore));box.append(v);
+    box.append(el("p","Vincitore: "+(d.vincitore??"—")+" · "+(d.punteggio??"—")+"/3","winner"),el("p","Turno "+d.numero_turno,"muted"),punteggi(d));
+    const b=el("button","Leggi domanda, risposta e verdetto →","action");b.type="button";b.addEventListener("click",async()=>{await goPage(0);const first=$("duelli").querySelector("details");if(first){first.open=true;first.scrollIntoView({block:"start"});}});box.append(b);
 }
-
-function aggiornaPartita(partita, totaleDuelli, concorrenti) {
-
-    const stati = {
-        in_pausa: "In pausa",
-        in_corso: "In corso",
-        terminata: "Terminata"
-    };
-
-    const fasi = {
-        attacco: "Attacco",
-        risposta: "Risposta",
-        arbitraggio: "Arbitraggio"
-    };
-
-    const stato = elemento("stato-partita");
-
-    stato.textContent =
-        "Partita: " + (stati[partita.stato] ?? partita.stato);
-
-    stato.className =
-        partita.stato === "in_pausa" ? "pausa" : "online";
-
-    scrivi("numero-turno",
-        "Numero turno: " + partita.numero_turno);
-
-    scrivi("turno-attuale",
-        "Turno attuale: " + (partita.turno_attuale ?? "—"));
-
-    scrivi("fase-partita",
-        "Fase: " + (
-            partita.stato === "terminata"
-                ? "Conclusa"
-                : (fasi[partita.fase] ?? partita.fase)
-        ));
-
-    scrivi("totale-duelli",
-        "Duelli disputati: " + totaleDuelli);
-
-    if (partita.stato === "terminata") {
-
-        const attivi = concorrenti.filter(
-            c => c.vite > 0 && c.stato === "attivo"
-        );
-
-        if (attivi.length === 1) {
-
-            scrivi("turno-attuale",
-                "VINCITORE FINALE: " + attivi[0].id);
-
-        }
-
+async function getDetail(id){
+    if(detailsCache.has(String(id)))return detailsCache.get(String(id));
+    if(mode==="legacy"){
+        const d=legacyRows.find(x=>String(x.id)===String(id));if(!d)throw new Error("Dettaglio non disponibile");return d;
     }
-
+    const {data,error}=await supabase.from("duelli").select(TESTI).eq("partita_id",PARTITA).eq("id",id).maybeSingle();
+    if(error||!data)throw new Error("Dettaglio non disponibile");
+    if(detailsCache.size>=24)detailsCache.delete(detailsCache.keys().next().value);
+    detailsCache.set(String(id),data);return data;
 }
-
-function aggiornaClassifica(concorrenti, partita) {
-
-    const tabella = elemento("classifica");
-
-    tabella.replaceChildren();
-
-    let totale = 0;
-
-    for (const concorrente of concorrenti) {
-
-        totale += concorrente.vite;
-
-        const riga = document.createElement("tr");
-
-        const eliminato =
-            concorrente.stato === "eliminato" ||
-            concorrente.vite === 0;
-
-        if (eliminato) {
-
-            riga.classList.add("eliminato");
-
-        } else if (
-
-            partita.stato === "in_corso" &&
-            concorrente.id === partita.turno_attuale
-
-        ) {
-
-            riga.classList.add("turno-attivo");
-
-        }
-
-        aggiungi(riga, "td", concorrente.id);
-        aggiungi(riga, "td", concorrente.vite, "vite");
-
-        aggiungi(
-            riga,
-            "td",
-            eliminato ? "Eliminato" : "Attivo"
-        );
-
-        tabella.appendChild(riga);
-
-    }
-
-    scrivi("totale-vite", "Totale vite: " + totale);
-
+function textBlock(body,title,value){
+    const div=el("div");div.append(el("h3",title),el("p",value??"Non disponibile","text"));body.append(div);
 }
-
-function aggiornaDuelli(duelli, totaleDuelli) {
-
-    const contenitore = elemento("duelli");
-
-    contenitore.replaceChildren();
-
-    if (duelli.length === 0) {
-
-        aggiungi(contenitore, "p", "Nessun duello registrato.");
-
-        return;
-
-    }
-
-    if (totaleDuelli > duelli.length) {
-
-        aggiungi(
-            contenitore,
-            "p",
-            "Visualizzati gli ultimi " + duelli.length +
-            " duelli su " + totaleDuelli + "."
-        );
-
-    }
-
-    for (const duello of duelli) {
-
-        const box = aggiungi(contenitore, "div", "", "evento");
-
-        aggiungi(box, "h3",
-            duello.attaccante + " vs " + duello.difensore);
-
-        aggiungi(box, "p",
-            "Turno: " + duello.numero_turno);
-
-        aggiungi(box, "p",
-            formattaData(duello.data_duello),
-            "data-evento");
-
-        aggiungi(box, "p", "DOMANDA\n" + duello.domanda);
-
-        aggiungi(box, "p", "RISPOSTA\n" +
-            (duello.risposta ?? "Nessuna risposta"));
-
-        aggiungi(box, "p",
-
-            "Aderenza: " + duello.aderenza +
-            " | Non evasività: " + duello.non_evasivita +
-            " | Qualità: " + duello.qualita
-
-        );
-
-        aggiungi(box, "p",
-
-            "VERDETTO: Vince " + duello.vincitore +
-            " (" + duello.punteggio + "/3)",
-
-            "verdetto"
-
-        );
-
-        aggiungi(box, "p", duello.verdetto);
-
-    }
-
+function archive(rows){
+    const sig=JSON.stringify([page,rows]);if(sig===snapshotArchive){pagination();return;}snapshotArchive=sig;
+    const container=$("duelli");container.replaceChildren();
+    if(!rows.length)container.append(el("p","Nessun duello registrato.","empty"));
+    for(const d of rows){
+        const det=el("details"),sum=el("summary"),left=el("span",undefined,"summary-main");
+        left.append(el("span","Turno "+d.numero_turno,"summary-round"),el("strong",d.attaccante+" vs "+d.difensore),el("span","Vince "+(d.vincitore??"—")+" · "+(d.punteggio??"—")+"/3","score"));
+        sum.append(left,el("span",date(d.data_duello),"muted"));
+        const body=el("div",undefined,"archive-body");body.append(el("p","Apri il duello per leggere i testi.","muted"));det.append(sum,body);container.append(det);
+        let loaded=false,loading=false;
+        det.addEventListener("toggle",async()=>{
+            if(!det.open||loaded||loading)return;loading=true;body.replaceChildren(el("p","Caricamento dei testi…","muted"));
+            try{const x=await getDetail(d.id);body.replaceChildren();body.append(punteggi(d));textBlock(body,"Domanda",x.domanda);textBlock(body,"Risposta",x.risposta??"Nessuna risposta");textBlock(body,"Motivazione del verdetto",x.verdetto);body.append(el("p","Attacco: "+date(x.attacco_il)+" · Risposta: "+date(x.risposta_il)+" · Verdetto: "+date(x.data_duello??d.data_duello),"times"));loaded=true;}
+            catch{body.replaceChildren(el("p","Impossibile caricare i testi. Chiudi e riapri il duello per riprovare.","muted"));}
+            finally{loading=false;}
+        });
+    }pagination();
 }
-
-function aggiornaDiplomazia(eventi) {
-
-    const contenitore = elemento("diplomazia");
-
-    contenitore.replaceChildren();
-
-    if (eventi.length === 0) {
-
-        aggiungi(contenitore, "p",
-            "Nessuna dichiarazione diplomatica.");
-
-        return;
-
-    }
-
-    for (const evento of eventi) {
-
-        const box = aggiungi(contenitore, "div", "", "evento");
-
-        const destinatario =
-            evento.destinatario ?? "Tutti";
-
-        aggiungi(box, "h3",
-            evento.concorrente + " → " + destinatario);
-
-        aggiungi(box, "p", "Tipo: " + evento.tipo);
-
-        aggiungi(box, "p", evento.messaggio);
-
-        aggiungi(box, "p",
-            formattaData(evento.data_evento),
-            "data-evento");
-
-    }
-
+function availableTotal(){return mode==="legacy"?legacyRows.length:total;}
+function pagination(){
+    const available=availableTotal(),pages=Math.max(1,Math.ceil(available/PAGE));
+    write("pagina","Pagina "+(page+1)+" di "+pages);
+    write("archivio-info",mode==="legacy"&&available<total?"Ultimi "+available+" di "+total+" duelli":fmt.format(total)+" duelli archiviati");
+    $("precedente").disabled=page===0;$("successiva").disabled=page>=pages-1;
 }
-
-function aggiornaPenalita(eventi) {
-
-    const contenitore = elemento("penalita");
-
-    contenitore.replaceChildren();
-
-    if (eventi.length === 0) {
-
-        aggiungi(contenitore, "p",
-            "Nessuna penalità applicata.");
-
-        return;
-
-    }
-
-    for (const evento of eventi) {
-
-        const box = aggiungi(contenitore, "div", "", "evento");
-
-        aggiungi(box, "h3",
-            "Concorrente " + evento.concorrente);
-
-        aggiungi(box, "p",
-
-            "−" + evento.vite_perse + " vita/e — " +
-            evento.motivo,
-
-            "offline"
-
-        );
-
-        aggiungi(box, "p",
-
-            "Turno: " + evento.numero_turno +
-            " | Fase: " + evento.fase
-
-        );
-
-        aggiungi(box, "p",
-            formattaData(evento.data_evento),
-            "data-evento");
-
-    }
-
+async function goPage(wanted){
+    const max=Math.max(0,Math.ceil(availableTotal()/PAGE)-1),target=Math.max(0,Math.min(wanted,max));
+    const version=++pageVersion;
+    if(mode==="legacy"){page=target;archive(legacyRows.slice(page*PAGE,(page+1)*PAGE));return;}
+    if(target===0){page=0;archive(latestRows);return;}
+    $("precedente").disabled=true;$("successiva").disabled=true;
+    try{
+        const {data,error}=await supabase.from("duelli").select(META).eq("partita_id",PARTITA).order("numero_turno",{ascending:false}).range(target*PAGE,target*PAGE+PAGE-1);
+        if(version!==pageVersion)return;if(error)throw error;page=target;archive(data??[]);
+    }catch{if(version===pageVersion){pagination();write("archivio-info","Pagina non disponibile. Riprova.");}}
 }
-
-async function aggiornaArena() {
-
-    try {
-
-        const { data, error } = await supabase
-            .rpc("arena_stato_pubblico");
-
-        if (error) throw error;
-
-        if (!data || !data.partita) {
-            throw new Error("Nessuna partita disponibile");
-        }
-
-        const snapshot = JSON.stringify(data);
-
-        if (snapshot !== ultimoSnapshot) {
-
-            aggiornaPartita(
-                data.partita,
-                data.totale_duelli,
-                data.concorrenti
-            );
-
-            aggiornaClassifica(
-                data.concorrenti,
-                data.partita
-            );
-
-            aggiornaDuelli(
-                data.duelli,
-                data.totale_duelli
-            );
-
-            aggiornaDiplomazia(data.diplomazia);
-
-            aggiornaPenalita(data.penalita);
-
-            ultimoSnapshot = snapshot;
-
-        }
-
-        const connessione = elemento("connessione");
-
-        connessione.textContent =
-            "● Online - Ultimo aggiornamento: " +
-            new Date().toLocaleTimeString("it-IT");
-
-        connessione.className = "connessione online";
-
-    } catch (error) {
-
-        console.error("Arena:", error);
-
-        const connessione = elemento("connessione");
-
-        connessione.textContent =
-            "Aggiornamento non riuscito. Nuovo tentativo tra 5 secondi.";
-
-        connessione.className = "connessione offline";
-
-    } finally {
-
-        setTimeout(aggiornaArena, 5000);
-
+function renderEvents(id,rows,kind){
+    const box=$(id);box.replaceChildren();
+    if(!rows.length){box.append(el("p",kind==="diplomazia"?"Nessuna dichiarazione diplomatica.":"Nessuna penalità applicata.","empty"));return;}
+    for(const e of rows){
+        const item=el("article",undefined,"event");
+        if(kind==="diplomazia"){item.append(el("strong","Concorrente "+e.concorrente+" → "+(e.destinatario??"Tutti")),el("p",e.tipo??"","muted"),el("p",e.messaggio??""));}
+        else{item.append(el("strong","Concorrente "+e.concorrente+" · −"+(e.vite_perse??"—")+" vite"),el("p",e.motivo??""),el("p","Turno "+(e.numero_turno??"—")+" · "+(fasi[e.fase]??e.fase??"—"),"muted"));}
+        item.append(el("time",date(e.data_evento)));box.append(item);
     }
-
 }
-
-aggiornaArena();
-
+async function events(force){
+    if(!force&&Date.now()-lastEvents<60000)return;
+    try{
+        const [d,p]=await Promise.all([
+            supabase.from("diplomazia").select("concorrente,destinatario,tipo,messaggio,data_evento").eq("partita_id",PARTITA).order("data_evento",{ascending:false}).limit(50),
+            supabase.from("penalita").select("concorrente,vite_perse,motivo,numero_turno,fase,data_evento").eq("partita_id",PARTITA).order("data_evento",{ascending:false}).limit(50)]);
+        if(!d.error)renderEvents("diplomazia-lista",d.data??[],"diplomazia");else throw d.error;
+        if(!p.error)renderEvents("penalita-lista",p.data??[],"penalita");else throw p.error;
+        lastEvents=Date.now();
+    }catch{if(!lastEvents){write("diplomazia-lista","Registro eventi non disponibile.");write("penalita-lista","Registro eventi non disponibile.");}lastEvents=Date.now();}
+}
+async function direct(force){
+    const [p,c,d]=await Promise.all([
+        supabase.from("partite").select("id,stato,turno_attuale,numero_turno,fase,concorrente_chiamato").eq("id",PARTITA).maybeSingle(),
+        supabase.from("concorrenti").select("id,vite,stato").order("id"),
+        supabase.from("duelli").select(META,{count:"exact"}).eq("partita_id",PARTITA).order("numero_turno",{ascending:false}).range(0,PAGE-1)]);
+    if(p.error||c.error||d.error||!p.data||!Array.isArray(c.data)||c.data.length!==4||!Array.isArray(d.data)||!Number.isInteger(d.count))throw p.error??c.error??d.error??new Error("Dati incompleti");
+    const cambiato=total!==d.count;total=d.count;latestRows=d.data;
+    core(p.data,c.data,total);latest(latestRows);
+    if(page===0)archive(latestRows);else if(cambiato||force)await goPage(page);else pagination();
+    await events(force);
+}
+async function legacy(){
+    const {data,error}=await supabase.rpc("arena_stato_pubblico");
+    if(error||!data?.partita||!Array.isArray(data.concorrenti)||!Array.isArray(data.duelli))throw error??new Error("Dati incompleti");
+    mode="legacy";legacyRows=[...data.duelli].sort((a,b)=>n(b.numero_turno)-n(a.numero_turno));total=n(data.totale_duelli);
+    page=Math.min(page,Math.max(0,Math.ceil(legacyRows.length/PAGE)-1));latestRows=legacyRows.slice(0,PAGE);
+    core(data.partita,data.concorrenti,total);latest(latestRows);archive(legacyRows.slice(page*PAGE,(page+1)*PAGE));
+    renderEvents("diplomazia-lista",data.diplomazia??[],"diplomazia");renderEvents("penalita-lista",data.penalita??[],"penalita");
+}
+function schedule(){clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>refresh(false),mode==="legacy"?60000:15000);}
+async function refresh(force=false){
+    if(busy)return;clearTimeout(timer);if(document.hidden&&!force)return;
+    busy=true;$("aggiorna").disabled=true;
+    try{
+        if(mode==="legacy")await legacy();else{try{await direct(force);}catch{await legacy();}}
+        write("connessione","● Online · aggiornato alle "+new Date().toLocaleTimeString("it-IT",{timeZone:"Europe/Rome"})+(mode==="legacy"?" · compatibilità":""));$("connessione").className="online";
+    }catch{write("connessione","● Aggiornamento non riuscito. I dati eventualmente visibili non sono aggiornati.");$("connessione").className="offline";}
+    finally{busy=false;$("aggiorna").disabled=false;schedule();}
+}
+$("aggiorna").addEventListener("click",()=>refresh(true));
+$("precedente").addEventListener("click",()=>goPage(page-1));
+$("successiva").addEventListener("click",()=>goPage(page+1));
+document.addEventListener("visibilitychange",()=>{clearTimeout(timer);if(!document.hidden)refresh(false);});
+refresh(true);
 </script>
-
-</body>
-</html><!DOCTYPE html>
-<html lang="it">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1">
-
-  <title>Arena Dialettica</title>
-
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #101827;
-      color: white;
-      margin: 0;
-      padding: 24px;
-    }
-
-    main {
-      max-width: 800px;
-      margin: auto;
-    }
-
-    h1 {
-      color: #66d9ef;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th, td {
-      padding: 14px;
-      border-bottom: 1px solid #465066;
-      text-align: left;
-    }
-
-    section {
-      background: #1d293b;
-      padding: 20px;
-      border-radius: 12px;
-      margin-top: 20px;
-    }
-
-    .eliminato {
-      color: #ff6b6b;
-      opacity: 0.7;
-    }
-
-    .vite {
-      font-weight: bold;
-      color: #66d9ef;
-    }
-
-    .connessione {
-      font-size: 13px;
-      color: #94a3b8;
-    }
-
-    .online {
-      color: #4ade80;
-    }
-
-    .offline {
-      color: #ff6b6b;
-    }
-  </style>
-</head>
-
-<body>
-
-  <main>
-
-    <h1>ARENA DIALETTICA</h1>
-    <p>Competizione strategica a quattro concorrenti</p>
-
-    <section>
-      <h2>Classifica ufficiale</h2>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Concorrente</th>
-            <th>Vite</th>
-            <th>Stato</th>
-          </tr>
-        </thead>
-
-        <tbody id="classifica">
-          <tr>
-            <td colspan="3">Caricamento...</td>
-          </tr>
-        </tbody>
-      </table>
-
-      <p>Turno attuale: A</p>
-
-      <p id="connessione" class="connessione"
-         role="status">
-        Connessione a Supabase...
-      </p>
-    </section>
-
-    <section>
-      <h2>Archivio dei duelli</h2>
-      <p>Nessun duello registrato.</p>
-    </section>
-
-    <section>
-      <h2>Diplomazia</h2>
-      <p>Nessuna tregua dichiarata.</p>
-    </section>
-
-    <section>
-      <h2>Regolamento</h2>
-      <p>Versione 1.3</p>
-      <p>Il vincitore di ogni duello ruba
-         una vita allo sconfitto.</p>
-    </section>
-
-  </main>
-
-  <script type="module">
-
-    import { createClient } from
-      "https://esm.sh/@supabase/supabase-js@2";
-
-    const supabase = createClient(
-      "https://pyyskwryloxfewzroslh.supabase.co",
-      "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7"
-    );
-
-    const classifica = document.getElementById("classifica");
-    const connessione = document.getElementById("connessione");
-
-    async function aggiornaClassifica() {
-
-      try {
-
-        const { data, error } = await supabase
-          .from("concorrenti")
-          .select("id, vite, stato")
-          .order("vite", { ascending: false })
-          .order("id", { ascending: true });
-
-        if (error) {
-          throw error;
-        }
-
-        const righe = document.createDocumentFragment();
-
-        for (const concorrente of data) {
-
-          const eliminato =
-            concorrente.stato === "eliminato" ||
-            concorrente.vite === 0;
-
-          const riga = document.createElement("tr");
-
-          if (eliminato) {
-            riga.classList.add("eliminato");
-          }
-
-          const nome = document.createElement("td");
-          nome.textContent = concorrente.id;
-
-          const vite = document.createElement("td");
-          vite.className = "vite";
-          vite.textContent = concorrente.vite;
-
-          const stato = document.createElement("td");
-          stato.textContent = eliminato
-            ? "Eliminato"
-            : "Attivo";
-
-          riga.append(nome, vite, stato);
-          righe.appendChild(riga);
-        }
-
-        if (data.length === 0) {
-          const riga = document.createElement("tr");
-          const cella = document.createElement("td");
-          cella.colSpan = 3;
-          cella.textContent = "Nessun concorrente presente";
-          riga.appendChild(cella);
-          righe.appendChild(riga);
-        }
-
-        classifica.replaceChildren(righe);
-
-        connessione.textContent =
-          "Online - Ultimo aggiornamento: " +
-          new Date().toLocaleTimeString("it-IT");
-
-        connessione.className = "connessione online";
-
-      } catch (error) {
-
-        console.error("Errore Supabase:", error);
-
-        connessione.textContent =
-          "Aggiornamento non riuscito - Nuovo tentativo tra 5 secondi";
-
-        connessione.className = "connessione offline";
-
-      } finally {
-
-        setTimeout(aggiornaClassifica, 5000);
-
-      }
-    }
-
-    aggiornaClassifica();
-
-  </script>
-
 </body>
 </html>
