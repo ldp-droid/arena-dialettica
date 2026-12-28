@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Arena Dialettica - Area di gioco</title>
+
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    padding: 24px;
+}
+
+main {
+    max-width: 600px;
+    margin: auto;
+}
+
+h1, h2 {
+    color: #66d9ef;
+}
+
+section {
+    background: #1d293b;
+    padding: 24px;
+    border-radius: 12px;
+    margin-top: 20px;
+}
+
+input, button {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border-radius: 6px;
+    margin: 8px 0 16px;
+    font-size: 16px;
+}
+
+input {
+    background: #101827;
+    color: white;
+    border: 1px solid #465066;
+}
+
+button {
+    background: #66d9ef;
+    color: #101827;
+    font-weight: bold;
+    border: none;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+a {
+    color: #66d9ef;
+}
+
+.successo { color: #4ade80; }
+.errore { color: #ff6b6b; }
+.avviso { color: #fbbf24; }
+
+</style>
+
+</head>
+
+<body>
+
+<main>
+
+    <h1>ARENA DIALETTICA</h1>
+    <p>Area riservata di gioco</p>
+
+    <a href="index.html">← Classifica pubblica</a>
+
+    <section id="login">
+
+        <h2>Autenticazione</h2>
+
+        <p id="accesso-richiesto"></p>
+
+        <form id="form-login">
+
+            <label for="email">Email</label>
+
+            <input id="email"
+                   type="email"
+                   autocomplete="username"
+                   required>
+
+            <label for="password">Password</label>
+
+            <input id="password"
+                   type="password"
+                   autocomplete="current-password"
+                   required>
+
+            <button id="btn-login" type="submit">
+                Accedi all'Arena
+            </button>
+
+        </form>
+
+    </section>
+
+    <section id="pannello" hidden>
+
+        <h2 id="identita"></h2>
+
+        <p id="stato-partita"></p>
+        <p id="turno"></p>
+        <p id="vite"></p>
+        <p id="autorizzazione"></p>
+
+        <button id="aggiorna">
+            Aggiorna stato
+        </button>
+
+        <button id="logout">
+            Disconnetti
+        </button>
+
+    </section>
+
+    <p id="messaggio" role="status"></p>
+
+</main>
+
+<script type="module">
+
+import { createClient } from
+    "https://esm.sh/@supabase/supabase-js@2";
+
+const supabase = createClient(
+
+    "https://pyyskwryloxfewzroslh.supabase.co",
+    "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7",
+
+    {
+        auth: {
+            storageKey: "arena-gioco-auth",
+            persistSession: true
+        }
+    }
+
+);
+
+const el = id => document.getElementById(id);
+
+const parametri = new URLSearchParams(location.search);
+const giocatoreRichiesto = parametri.get("player");
+const ruoloRichiesto = parametri.get("role");
+
+let identita = null;
+
+el("accesso-richiesto").textContent =
+    giocatoreRichiesto
+        ? "Accesso richiesto: concorrente " + giocatoreRichiesto
+        : ruoloRichiesto === "arbitro"
+            ? "Accesso richiesto: arbitro"
+            : "Accedi con il tuo account.";
+
+function messaggio(testo, classe = "") {
+
+    el("messaggio").textContent = testo;
+    el("messaggio").className = classe;
+
+}
+
+async function caricaIdentita() {
+
+    const { data: { user }, error: erroreUtente } =
+        await supabase.auth.getUser();
+
+    if (erroreUtente || !user) {
+
+        throw new Error("Sessione non valida");
+
+    }
+
+    const { data, error } = await supabase
+        .from("arena_identita")
+        .select("ruolo, concorrente_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+    if (error || !data) {
+
+        throw new Error("Utente non associato all'Arena");
+
+    }
+
+    identita = data;
+
+    el("login").hidden = true;
+    el("pannello").hidden = false;
+
+    el("identita").textContent =
+        identita.ruolo === "arbitro"
+            ? "Arbitro"
+            : "Concorrente " + identita.concorrente_id;
+
+    await aggiornaStato();
+
+}
+
+async function aggiornaStato() {
+
+    const { data, error } =
+        await supabase.rpc("arena_stato_pubblico");
+
+    if (error || !data || !data.partita) {
+
+        messaggio("Impossibile leggere la partita.", "errore");
+        return;
+
+    }
+
+    el("stato-partita").textContent =
+        "Partita: " + data.partita.stato;
+
+    el("turno").textContent =
+        "Turno attuale: " + (data.partita.turno_attuale ?? "—");
+
+    const concorrente = data.concorrenti.find(
+        c => c.id === identita.concorrente_id
+    );
+
+    el("vite").textContent =
+        concorrente ? "Vite disponibili: " + concorrente.vite : "";
+
+    const autorizzazione = el("autorizzazione");
+
+    if (
+        giocatoreRichiesto !== null &&
+        giocatoreRichiesto !== identita.concorrente_id
+    ) {
+
+        autorizzazione.textContent =
+            "Non sei autorizzato a giocare con questa identità.";
+
+        autorizzazione.className = "errore";
+
+    } else if (
+        ruoloRichiesto !== null &&
+        ruoloRichiesto !== identita.ruolo
+    ) {
+
+        autorizzazione.textContent = "Ruolo non autorizzato.";
+        autorizzazione.className = "errore";
+
+    } else {
+
+        autorizzazione.textContent =
+            "Identità verificata correttamente.";
+
+        autorizzazione.className = "successo";
+
+    }
+
+}
+
+el("form-login").addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    el("btn-login").disabled = true;
+
+    messaggio("Autenticazione in corso...");
+
+    try {
+
+        const { error } = await supabase.auth.signInWithPassword({
+
+            email: el("email").value.trim(),
+            password: el("password").value
+
+        });
+
+        if (error) {
+
+            throw new Error("Credenziali non valide o accesso non riuscito.");
+
+        }
+
+        el("password").value = "";
+
+        await caricaIdentita();
+
+        messaggio("Accesso effettuato.", "successo");
+
+    } catch (error) {
+
+        await supabase.auth.signOut({ scope: "local" });
+
+        identita = null;
+
+        el("login").hidden = false;
+        el("pannello").hidden = true;
+
+        messaggio(error.message, "errore");
+
+    } finally {
+
+        el("btn-login").disabled = false;
+
+    }
+
+});
+
+el("aggiorna").addEventListener("click", aggiornaStato);
+
+el("logout").addEventListener("click", async () => {
+
+    const { error } =
+        await supabase.auth.signOut({ scope: "local" });
+
+    identita = null;
+    el("pannello").hidden = true;
+    el("login").hidden = false;
+
+    messaggio(
+        error
+            ? "Sessione locale chiusa. Errore di disconnessione remota."
+            : "Disconnessione effettuata.",
+        error ? "errore" : "successo"
+    );
+
+});
+
+const { data: { session } } =
+    await supabase.auth.getSession();
+
+if (session) {
+
+    try {
+
+        await caricaIdentita();
+
+    } catch (error) {
+
+        await supabase.auth.signOut({ scope: "local" });
+        messaggio(error.message, "errore");
+
+    }
+
+}
+
+</script>
+
+</body>
+</html>
