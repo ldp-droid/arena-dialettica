@@ -57,6 +57,22 @@ textarea {
     resize: vertical;
 }
 
+.contatore-caratteri {
+    margin: 8px 0 16px;
+    color: #aab8ca;
+    font-size: 13px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.contatore-caratteri.vicino-limite {
+    color: #fbbf24;
+}
+
+.contatore-caratteri.limite-raggiunto {
+    color: #f87171;
+}
+
 button {
     width: 100%;
     padding: 14px;
@@ -276,7 +292,12 @@ button:disabled {
             <textarea id="motivazione"
                       maxlength="10000"
                       placeholder="Motiva la valutazione..."
+                      aria-describedby="contatore-motivazione"
                       required></textarea>
+
+            <p id="contatore-motivazione" class="contatore-caratteri">
+                0 / 10.000 caratteri · 10.000 disponibili
+            </p>
 
             <p class="nota">
                 Il verdetto sarà registrato
@@ -338,6 +359,31 @@ const supabase = createClient(
 
 const $ = id => document.getElementById(id);
 
+const formatoCaratteri = new Intl.NumberFormat("it-IT");
+
+function aggiornaContatoreMotivazione() {
+    const campo = $("motivazione");
+    const contatore = $("contatore-motivazione");
+    const limite = campo.maxLength;
+    const usati = campo.value.length;
+    const disponibili = Math.max(0, limite - usati);
+
+    contatore.textContent =
+        formatoCaratteri.format(usati) + " / " +
+        formatoCaratteri.format(limite) + " caratteri · " +
+        formatoCaratteri.format(disponibili) + " disponibili";
+
+    contatore.classList.toggle(
+        "vicino-limite", usati >= limite * 0.9 && usati < limite
+    );
+    contatore.classList.toggle(
+        "limite-raggiunto", usati >= limite
+    );
+}
+
+$("motivazione").addEventListener("input", aggiornaContatoreMotivazione);
+aggiornaContatoreMotivazione();
+
 let duelloAttuale = null;
 let occupato = false;
 
@@ -361,6 +407,7 @@ function mostraLogin() {
     $("areaDuello").hidden = true;
     $("risultato").hidden = true;
     $("formVerdetto").reset();
+    aggiornaContatoreMotivazione();
     $("domanda").textContent = "";
     $("risposta").textContent = "";
     $("dettaglioRisultato").textContent = "";
@@ -443,6 +490,7 @@ async function caricaDuello() {
         duelloAttuale.numero_turno !== data.numero_turno
     ) {
         $("formVerdetto").reset();
+        aggiornaContatoreMotivazione();
         calcolaPunteggio();
     }
 
@@ -557,6 +605,17 @@ $("formVerdetto").addEventListener(
         const motivazione =
             $("motivazione").value.trim();
 
+        if ($("motivazione").value.length > $("motivazione").maxLength) {
+            messaggio(
+                "Limite superato: massimo " +
+                formatoCaratteri.format($("motivazione").maxLength) +
+                " caratteri.",
+                true
+            );
+            aggiornaContatoreMotivazione();
+            return;
+        }
+
         const valori = [
             $("aderenza").value,
             $("nonEvasivita").value,
@@ -640,6 +699,7 @@ $("formVerdetto").addEventListener(
 
             $("areaDuello").hidden = true;
             $("formVerdetto").reset();
+            aggiornaContatoreMotivazione();
             $("risultato").hidden = false;
             $("statoDuello").textContent =
                 "Arbitraggio concluso.";
