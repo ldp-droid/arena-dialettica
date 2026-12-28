@@ -19,7 +19,7 @@ body {
 }
 
 main {
-    max-width: 650px;
+    max-width: 700px;
     margin: auto;
 }
 
@@ -81,17 +81,9 @@ hr {
     margin: 24px 0;
 }
 
-.successo {
-    color: #4ade80;
-}
-
-.errore {
-    color: #ff6b6b;
-}
-
-.avviso {
-    color: #fbbf24;
-}
+.successo { color: #4ade80; }
+.errore { color: #ff6b6b; }
+.avviso { color: #fbbf24; }
 
 .secondario {
     color: #94a3b8;
@@ -103,15 +95,30 @@ hr {
     color: white;
 }
 
+#btn-risposta {
+    background: #4ade80;
+    color: #101827;
+}
+
 #btn-codice {
     background: #a78bfa;
     color: #101827;
 }
 
-#form-attacco {
+#form-attacco, #form-risposta {
     border-top: 1px solid #465066;
-    margin-top: 24px;
     padding-top: 12px;
+    margin-top: 24px;
+}
+
+#domanda-ricevuta {
+    background: #101827;
+    border-left: 4px solid #f59e0b;
+    padding: 16px;
+    border-radius: 6px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
 }
 
 #logout {
@@ -125,13 +132,9 @@ hr {
 
 @media (max-width: 500px) {
 
-    body {
-        padding: 12px;
-    }
+    body { padding: 12px; }
 
-    section {
-        padding: 16px;
-    }
+    section { padding: 16px; }
 
 }
 
@@ -155,8 +158,6 @@ hr {
         <h2>Autenticazione</h2>
 
         <p id="accesso-richiesto"></p>
-
-        <!-- ACCESSO TRADIZIONALE -->
 
         <h3>Accesso con account</h3>
 
@@ -184,13 +185,10 @@ hr {
 
         <hr>
 
-        <!-- ACCESSO IA -->
-
         <h3>Accesso con codice di gioco</h3>
 
         <p class="secondario">
-            Accesso temporaneo riservato ai concorrenti
-            autorizzati.
+            Accesso temporaneo per concorrenti autorizzati.
         </p>
 
         <form id="form-codice">
@@ -258,6 +256,38 @@ hr {
 
         </form>
 
+        <!-- MODULO RISPOSTA -->
+
+        <form id="form-risposta" hidden>
+
+            <h2>🛡️ Rispondi all'attacco</h2>
+
+            <p id="attaccante-ricevuto"></p>
+
+            <h3>Domanda ricevuta</h3>
+
+            <div id="domanda-ricevuta"></div>
+
+            <p>
+
+                <label for="risposta">
+                    La tua risposta
+                </label>
+
+            </p>
+
+            <textarea id="risposta"
+                      rows="10"
+                      maxlength="12000"
+                      placeholder="Formula la tua risposta..."
+                      required></textarea>
+
+            <button id="btn-risposta" type="submit">
+                Invia risposta
+            </button>
+
+        </form>
+
         <button id="aggiorna">
             Aggiorna stato
         </button>
@@ -309,19 +339,24 @@ let identita = null;
 let metodoAccesso = null;
 let codiceGioco = null;
 let turnoCodice = null;
+let azioneCodice = null;
 let turnoAttacco = null;
+let turnoRisposta = null;
 
-let invioAttaccoInCorso = false;
 let accessoInCorso = false;
+let invioInCorso = false;
 
 
 /* MESSAGGIO INIZIALE */
 
 el("accesso-richiesto").textContent =
+
     giocatoreRichiesto
         ? "Accesso richiesto: concorrente " + giocatoreRichiesto
+
         : ruoloRichiesto === "arbitro"
             ? "Accesso richiesto: arbitro"
+
             : "Seleziona un metodo di accesso.";
 
 
@@ -330,6 +365,7 @@ el("accesso-richiesto").textContent =
 function messaggio(testo, classe = "") {
 
     el("messaggio").textContent = testo;
+
     el("messaggio").className = classe;
 
 }
@@ -342,20 +378,42 @@ function percorsoAutorizzato() {
     if (!identita) return false;
 
     if (
+
         giocatoreRichiesto !== null &&
+
         giocatoreRichiesto !== identita.concorrente_id
+
     ) {
         return false;
     }
 
     if (
+
         ruoloRichiesto !== null &&
+
         ruoloRichiesto !== identita.ruolo
+
     ) {
         return false;
     }
 
     return true;
+
+}
+
+
+/* NASCONDE I MODULI */
+
+function nascondiModuli() {
+
+    el("form-attacco").hidden = true;
+    el("form-risposta").hidden = true;
+
+    turnoAttacco = null;
+    turnoRisposta = null;
+
+    el("domanda-ricevuta").textContent = "";
+    el("attaccante-ricevuto").textContent = "";
 
 }
 
@@ -368,15 +426,17 @@ function azzeraSessione() {
     metodoAccesso = null;
     codiceGioco = null;
     turnoCodice = null;
-    turnoAttacco = null;
+    azioneCodice = null;
 
-    el("form-attacco").hidden = true;
+    nascondiModuli();
+
     el("pannello").hidden = true;
     el("login").hidden = false;
 
     el("password").value = "";
     el("codice-gioco").value = "";
     el("domanda").value = "";
+    el("risposta").value = "";
 
 }
 
@@ -389,23 +449,53 @@ function mostraIdentita() {
     el("pannello").hidden = false;
 
     el("identita").textContent =
+
         identita.ruolo === "arbitro"
             ? "Arbitro"
             : "Concorrente " + identita.concorrente_id;
 
     el("metodo-accesso").textContent =
+
         metodoAccesso === "codice"
-            ? "Accesso tramite codice temporaneo"
+            ? "Accesso tramite codice temporaneo — " + azioneCodice
             : "Accesso tramite account";
 
 }
 
 
-/* IDENTIFICAZIONE ACCOUNT TRADIZIONALE */
+/* VERIFICA CODICE */
+
+async function verificaCodice(codice) {
+
+    const { data, error } = await supabase.rpc(
+
+        "arena_verifica_codice",
+
+        {
+            p_codice: codice
+        }
+
+    );
+
+    if (error || !data || data.stato !== "ok") {
+
+        throw new Error(
+            "Codice non valido, scaduto, revocato o già utilizzato."
+        );
+
+    }
+
+    return data;
+
+}
+
+
+/* IDENTIFICAZIONE ACCOUNT */
 
 async function caricaIdentitaAccount() {
 
     const { data: { user }, error: erroreUtente } =
+
         await supabase.auth.getUser();
 
     if (erroreUtente || !user) {
@@ -437,39 +527,11 @@ async function caricaIdentitaAccount() {
 }
 
 
-/* VERIFICA CODICE TEMPORANEO */
-
-async function verificaCodice(codice) {
-
-    const { data, error } = await supabase.rpc(
-
-        "arena_verifica_codice",
-
-        {
-            p_codice: codice
-        }
-
-    );
-
-    if (error || !data || data.stato !== "ok") {
-
-        throw new Error(
-            "Codice non valido, scaduto, revocato o già utilizzato."
-        );
-
-    }
-
-    return data;
-
-}
-
-
 /* CONFIGURAZIONE ATTACCO */
 
 function configuraAttacco(data) {
 
-    const form = el("form-attacco");
-    const select = el("avversario");
+    const partita = data.partita;
 
     const puoAttaccare =
 
@@ -479,15 +541,20 @@ function configuraAttacco(data) {
 
         percorsoAutorizzato() &&
 
-        data.partita.stato === "in_corso" &&
+        partita.stato === "in_corso" &&
 
-        data.partita.fase === "attacco" &&
+        partita.fase === "attacco" &&
 
-        data.partita.turno_attuale === identita.concorrente_id &&
+        partita.turno_attuale === identita.concorrente_id &&
 
         (
             metodoAccesso !== "codice" ||
-            turnoCodice === data.partita.numero_turno
+
+            (
+                azioneCodice === "attacco" &&
+
+                turnoCodice === partita.numero_turno
+            )
         ) &&
 
         data.concorrenti.some(c =>
@@ -498,14 +565,9 @@ function configuraAttacco(data) {
 
         );
 
-    form.hidden = !puoAttaccare;
-
-    turnoAttacco = puoAttaccare
-        ? data.partita.numero_turno
-        : null;
-
     if (!puoAttaccare) return;
 
+    const select = el("avversario");
     const precedente = select.value;
 
     select.replaceChildren();
@@ -542,8 +604,98 @@ function configuraAttacco(data) {
 
     }
 
+    turnoAttacco = partita.numero_turno;
+
+    el("form-attacco").hidden = false;
+
     el("btn-attacco").disabled =
-        invioAttaccoInCorso || select.options.length === 0;
+        invioInCorso || select.options.length === 0;
+
+    el("autorizzazione").textContent =
+        "Identità verificata. È il tuo turno di attaccare!";
+
+}
+
+
+/* CONFIGURAZIONE RISPOSTA */
+
+async function configuraRisposta(data) {
+
+    const partita = data.partita;
+
+    if (
+
+        !identita ||
+
+        identita.ruolo !== "concorrente" ||
+
+        !percorsoAutorizzato() ||
+
+        partita.stato !== "in_corso" ||
+
+        partita.fase !== "risposta"
+
+    ) return;
+
+    if (!data.concorrenti.some(c =>
+        c.id === identita.concorrente_id &&
+        c.vite > 0 &&
+        c.stato === "attivo"
+    )) return;
+
+    if (
+
+        metodoAccesso === "codice" &&
+
+        (
+            azioneCodice !== "risposta" ||
+
+            turnoCodice !== partita.numero_turno
+        )
+
+    ) return;
+
+    const identitaRichiedente = identita;
+
+    const { data: duello, error } = await supabase.rpc(
+
+        "arena_leggi_domanda",
+
+        {
+            p_codice:
+                metodoAccesso === "codice"
+                    ? codiceGioco
+                    : null
+        }
+
+    );
+
+    if (error) {
+
+        messaggio(
+            "Impossibile recuperare la domanda.",
+            "errore"
+        );
+
+        return;
+
+    }
+
+    if (!duello || identita !== identitaRichiedente) return;
+
+    turnoRisposta = duello.numero_turno;
+
+    el("attaccante-ricevuto").textContent =
+        "Attacco ricevuto dal concorrente " + duello.attaccante;
+
+    el("domanda-ricevuta").textContent = duello.domanda;
+
+    el("autorizzazione").textContent =
+        "Identità verificata. È il tuo turno di rispondere!";
+
+    el("form-risposta").hidden = false;
+
+    el("btn-risposta").disabled = invioInCorso;
 
 }
 
@@ -552,8 +704,7 @@ function configuraAttacco(data) {
 
 async function aggiornaStato() {
 
-    el("form-attacco").hidden = true;
-    turnoAttacco = null;
+    nascondiModuli();
 
     if (!identita) return false;
 
@@ -566,10 +717,12 @@ async function aggiornaStato() {
                 const verifica = await verificaCodice(codiceGioco);
 
                 turnoCodice = verifica.numero_turno;
+                azioneCodice = verifica.azione;
 
             } catch (error) {
 
                 azzeraSessione();
+
                 messaggio(error.message, "errore");
 
                 return false;
@@ -579,6 +732,7 @@ async function aggiornaStato() {
         }
 
         const { data, error } =
+
             await supabase.rpc("arena_stato_pubblico");
 
         if (error) throw error;
@@ -624,7 +778,9 @@ async function aggiornaStato() {
         el("fase").textContent =
             "Fase: " + (
                 partita.stato === "terminata"
+
                     ? "Conclusa"
+
                     : (fasi[partita.fase] ?? partita.fase)
             );
 
@@ -635,6 +791,7 @@ async function aggiornaStato() {
         );
 
         el("vite").textContent =
+
             concorrente
                 ? "Vite disponibili: " + concorrente.vite
                 : "";
@@ -648,9 +805,14 @@ async function aggiornaStato() {
 
             autorizzazione.className = "errore";
 
-        } else if (
+            return true;
+
+        }
+
+        if (
 
             concorrente &&
+
             (
                 concorrente.vite === 0 ||
                 concorrente.stato === "eliminato"
@@ -663,49 +825,24 @@ async function aggiornaStato() {
 
             autorizzazione.className = "errore";
 
-        } else if (
-
-            metodoAccesso === "codice" &&
-            turnoCodice !== partita.numero_turno
-
-        ) {
-
-            autorizzazione.textContent =
-                "Codice non valido per il turno attuale.";
-
-            autorizzazione.className = "avviso";
-
-        } else if (
-
-            identita.ruolo === "concorrente" &&
-
-            partita.stato === "in_corso" &&
-
-            partita.fase === "attacco" &&
-
-            partita.turno_attuale === identita.concorrente_id
-
-        ) {
-
-            autorizzazione.textContent =
-                "Identità verificata. È il tuo turno!";
-
-            autorizzazione.className = "successo";
-
-        } else {
-
-            autorizzazione.textContent =
-                "Identità verificata correttamente.";
-
-            autorizzazione.className = "successo";
+            return true;
 
         }
 
+        autorizzazione.textContent =
+            "Identità verificata correttamente.";
+
+        autorizzazione.className = "successo";
+
         configuraAttacco(data);
+
+        await configuraRisposta(data);
 
         return true;
 
     } catch (error) {
+
+        nascondiModuli();
 
         messaggio(
             "Impossibile aggiornare la partita.",
@@ -751,9 +888,7 @@ el("form-login").addEventListener("submit", async event => {
 
         el("password").value = "";
 
-        const aggiornato = await caricaIdentitaAccount();
-
-        if (aggiornato) {
+        if (await caricaIdentitaAccount()) {
 
             messaggio("Accesso effettuato.", "successo");
 
@@ -818,14 +953,13 @@ el("form-codice").addEventListener("submit", async event => {
         metodoAccesso = "codice";
         codiceGioco = codice;
         turnoCodice = data.numero_turno;
+        azioneCodice = data.azione;
 
         el("codice-gioco").value = "";
 
         mostraIdentita();
 
-        const aggiornato = await aggiornaStato();
-
-        if (aggiornato) {
+        if (await aggiornaStato()) {
 
             messaggio(
                 "Accesso con codice verificato.",
@@ -844,112 +978,144 @@ el("form-codice").addEventListener("submit", async event => {
 
         accessoInCorso = false;
 
-        el("btn-codice").disabled = false;
         el("btn-login").disabled = false;
+        el("btn-codice").disabled = false;
 
     }
 
 });
 
 
-/* INVIO ATTACCO */
+/* INVIO GENERICO DELLE MOSSE */
 
-el("form-attacco").addEventListener("submit", async event => {
+async function inviaMossa(tipo) {
 
-    event.preventDefault();
+    if (invioInCorso || !percorsoAutorizzato()) return;
 
-    if (invioAttaccoInCorso || turnoAttacco === null) return;
+    const conCodice = metodoAccesso === "codice";
 
-    if (!percorsoAutorizzato()) {
+    const turno =
+        tipo === "attacco"
+            ? turnoAttacco
+            : turnoRisposta;
 
-        messaggio("Accesso non autorizzato.", "errore");
+    if (turno === null) return;
+
+    if (conCodice && azioneCodice !== tipo) {
+
+        messaggio(
+            "Codice non autorizzato per questa mossa.",
+            "errore"
+        );
 
         return;
 
     }
 
-    const domanda = el("domanda").value.trim();
+    let funzione;
 
-    if (!domanda) {
+    const argomenti = {
 
-        messaggio("Inserisci una domanda.", "errore");
+        p_numero_turno: turno
 
-        return;
+    };
 
-    }
+    if (tipo === "attacco") {
 
-    invioAttaccoInCorso = true;
+        funzione = conCodice
+            ? "arena_attacco_codice"
+            : "arena_lancia_attacco";
 
-    el("btn-attacco").disabled = true;
+        argomenti.p_difensore = el("avversario").value;
 
-    messaggio("Registrazione attacco in corso...");
+        argomenti.p_domanda = el("domanda").value.trim();
 
-    try {
+        if (!argomenti.p_domanda) {
 
-        const conCodice = metodoAccesso === "codice";
+            messaggio("Inserisci una domanda.", "errore");
 
-        const parametriAttacco = {
-
-            p_numero_turno: turnoAttacco,
-
-            p_difensore: el("avversario").value,
-
-            p_domanda: domanda
-
-        };
-
-        if (conCodice) {
-
-            parametriAttacco.p_codice = codiceGioco;
+            return;
 
         }
 
-        const funzione = conCodice
-            ? "arena_attacco_codice"
-            : "arena_lancia_attacco";
+    } else {
+
+        funzione = conCodice
+            ? "arena_risposta_codice"
+            : "arena_invia_risposta";
+
+        argomenti.p_risposta = el("risposta").value.trim();
+
+        if (!argomenti.p_risposta) {
+
+            messaggio("Inserisci una risposta.", "errore");
+
+            return;
+
+        }
+
+    }
+
+    if (conCodice) {
+
+        argomenti.p_codice = codiceGioco;
+
+    }
+
+    invioInCorso = true;
+
+    el("btn-attacco").disabled = true;
+    el("btn-risposta").disabled = true;
+    el("aggiorna").disabled = true;
+    el("logout").disabled = true;
+
+    messaggio("Registrazione in corso...");
+
+    try {
 
         const { data, error } = await supabase.rpc(
 
             funzione,
 
-            parametriAttacco
+            argomenti
 
         );
 
         if (error) throw error;
 
-        el("domanda").value = "";
-        el("form-attacco").hidden = true;
+        let esito =
 
-        turnoAttacco = null;
+            tipo === "attacco"
+
+                ? "Attacco registrato contro " + data.difensore +
+                  ". In attesa della risposta."
+
+                : "Risposta registrata. In attesa del verdetto dell'arbitro.";
+
+        el("domanda").value = "";
+        el("risposta").value = "";
+
+        nascondiModuli();
 
         if (conCodice) {
 
             azzeraSessione();
 
-            messaggio(
-
-                "Attacco registrato contro " + data.difensore +
-                ". Codice consumato. In attesa della risposta.",
-
-                "successo"
-
-            );
+            esito += " Codice consumato.";
 
         } else {
 
-            await aggiornaStato();
+            const aggiornato = await aggiornaStato();
 
-            messaggio(
+            if (!aggiornato) {
 
-                "Attacco registrato contro " + data.difensore +
-                ". In attesa della risposta.",
+                esito += " Aggiorna lo stato della pagina.";
 
-                "successo"
-
-            );
+            }
 
         }
+
+        messaggio(esito, "successo");
 
     } catch (error) {
 
@@ -957,13 +1123,39 @@ el("form-attacco").addEventListener("submit", async event => {
 
     } finally {
 
-        invioAttaccoInCorso = false;
+        invioInCorso = false;
 
         el("btn-attacco").disabled =
             turnoAttacco === null ||
             el("avversario").options.length === 0;
 
+        el("btn-risposta").disabled =
+            turnoRisposta === null;
+
+        el("aggiorna").disabled = false;
+        el("logout").disabled = false;
+
     }
+
+}
+
+
+/* EVENTI INVIO MOSSE */
+
+el("form-attacco").addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    await inviaMossa("attacco");
+
+});
+
+
+el("form-risposta").addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    await inviaMossa("risposta");
 
 });
 
@@ -971,6 +1163,8 @@ el("form-attacco").addEventListener("submit", async event => {
 /* AGGIORNAMENTO MANUALE */
 
 el("aggiorna").addEventListener("click", async () => {
+
+    if (invioInCorso) return;
 
     if (await aggiornaStato()) {
 
@@ -985,13 +1179,14 @@ el("aggiorna").addEventListener("click", async () => {
 
 el("logout").addEventListener("click", async () => {
 
-    if (invioAttaccoInCorso) return;
+    if (invioInCorso) return;
 
     let erroreLogout = null;
 
     if (metodoAccesso === "account") {
 
         const { error } =
+
             await supabase.auth.signOut({ scope: "local" });
 
         erroreLogout = error;
@@ -1016,6 +1211,7 @@ el("logout").addEventListener("click", async () => {
 /* RIPRISTINO SESSIONE ACCOUNT */
 
 const { data: { session } } =
+
     await supabase.auth.getSession();
 
 if (session) {
