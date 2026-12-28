@@ -77,6 +77,12 @@ summary { cursor: pointer; font-weight: bold; overflow-wrap: anywhere; }
 dl { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); gap: 7px 12px; margin: 16px 0 4px; font-size: 14px; }
 dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .filter { max-width: 320px; }
+.codice-box { margin-top: 18px; border: 1px solid #34718a; border-radius: 9px; background: #101827; padding: 16px; }
+.codice-box label { margin-top: 12px; }
+.codice-box textarea { width: 100%; background: #101827; border: 1px solid #465066; color: var(--text); font: inherit; border-radius: 6px; padding: 12px; resize: vertical; }
+.codice-box .actions { margin: 8px 0 12px; }
+.codice-box input { font-family: monospace; }
+#tabellaCodici button { font-size: 13px; padding: 6px 10px; white-space: nowrap; }
 .editor { margin-top: 20px; padding-top: 20px; border-top: 1px solid #35445a; }
 .editor h3 { margin-bottom: 12px; }
 .form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
@@ -197,6 +203,40 @@ footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--m
         </form>
     </section>
 
+    <section class="panel" id="areaCodici">
+        <div class="heading"><h2>Codici temporanei di gioco</h2><button id="btnAggiornaCodici" class="secondary" type="button">Aggiorna storico</button></div>
+        <p id="contestoCodice" class="muted"></p>
+        <form id="formCodiceAdmin" class="editor" autocomplete="off">
+            <div class="form-grid">
+                <div><label for="validitaCodice">Validità del codice (minuti)</label><input id="validitaCodice" type="number" min="5" max="60" step="1" value="30" required></div>
+            </div>
+            <p class="muted" style="margin-top: 10px;">La generazione sostituisce e revoca il precedente codice valido per la stessa mossa. Non avvia il timer di gioco.</p>
+            <div class="form-actions"><button id="btnGeneraCodice" type="submit" disabled>Genera codice temporaneo</button><span id="statoCodice" class="form-status" role="status"></span></div>
+        </form>
+        <div id="codiceGenerato" class="codice-box" hidden>
+            <h3>Codice generato</h3>
+            <p id="scadenzaCodice" class="warning"></p>
+            <p class="muted">Il codice è visibile solo in questa sessione. Copialo prima di lasciare la pagina e condividilo esclusivamente con il concorrente autorizzato.</p>
+            <label for="valoreCodice">Codice monouso</label><input id="valoreCodice" readonly autocomplete="off" spellcheck="false">
+            <div class="actions"><button id="btnCopiaCodice" type="button">Copia codice</button></div>
+            <label for="linkCodice">Link di accesso (senza codice)</label><input id="linkCodice" readonly autocomplete="off">
+            <div class="actions"><button id="btnCopiaLink" type="button" class="secondary">Copia link</button></div>
+            <label for="istruzioniCodice">Istruzioni per il concorrente</label><textarea id="istruzioniCodice" rows="12" readonly spellcheck="false" autocomplete="off"></textarea>
+            <div class="actions"><button id="btnCopiaIstruzioni" type="button">Copia istruzioni complete</button><button id="btnNascondiCodice" type="button" class="secondary">Rimuovi dalla schermata</button></div>
+            <p id="statoCopia" class="form-status" role="status"></p>
+        </div>
+        <div class="editor">
+            <h3>Storico codici</h3>
+            <p id="statoStoricoCodici" class="muted" role="status"></p>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Turno</th><th>Concorrente</th><th>Azione</th><th>Scadenza</th><th>Stato</th><th></th></tr></thead>
+                    <tbody id="tabellaCodici"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
     <section class="panel">
         <div class="heading">
             <h2>Anagrafica partecipanti <span id="totalePartecipanti" class="muted"></span></h2>
@@ -261,6 +301,9 @@ const supabase = createClient(
 const $ = id => document.getElementById(id);
 let dati = null;
 let occupato = false;
+let codiceCorrente = null;
+let storicoCodici = [];
+let sequenzaStorico = 0;
 const fmt = new Intl.NumberFormat("it-IT");
 
 function testo(v) {
@@ -281,6 +324,10 @@ function blocca(v) {
     occupato = v;
     for (const id of ["btnLogin","btnAggiorna","btnLogout","btnRegistra"]) $(id).disabled = v;
     $("btnAssegna").disabled = v || !assegnazioneDisponibile();
+    $("btnGeneraCodice").disabled = v || !generazioneDisponibile();
+    $("btnAggiornaCodici").disabled = v || !partitaScelta();
+    $("selezionePartita").disabled = v;
+    for (const b of $("tabellaCodici").querySelectorAll("button")) b.disabled = v;
 }
 function crea(tag, contenuto, classe) {
     const e = document.createElement(tag);
@@ -290,6 +337,13 @@ function crea(tag, contenuto, classe) {
 }
 function clearPrivate() {
     dati = null;
+    sequenzaStorico++;
+    storicoCodici = [];
+    nascondiCodice();
+    $("tabellaCodici").replaceChildren();
+    $("statoStoricoCodici").textContent="";
+    $("statoCodice").textContent="";
+    $("contestoCodice").textContent="";
     $("account").textContent = "";
     $("selezionePartita").replaceChildren();
     $("tabellaAssegnazioni").replaceChildren();
@@ -350,6 +404,158 @@ function renderPartita() {
     }
     renderOpzioniAssegnazione();
 }
+function generazioneDisponibile(){
+    const p=partitaScelta();
+    if(!p||String(p.id)!=="1"||p.stato!=="in_corso"||!["attacco","risposta"].includes(p.fase))return false;
+    const id=p.fase==="attacco"?p.turno_attuale:p.concorrente_chiamato;
+    const a=dati.partecipazioni.find(x=>String(x.partita_id)===String(p.id)&&x.concorrente_id===id);
+    const c=dati.concorrenti.find(x=>x.id===id);
+    return !!a && dati.partecipanti.some(x=>x.id===a.partecipante_id&&x.attivo===true) && !!c && c.stato==="attivo" && Number(c.vite)>0;
+}
+function nascondiCodice(){
+    codiceCorrente=null;
+    for(const id of ["valoreCodice","linkCodice","istruzioniCodice"])$(id).value="";
+    $("scadenzaCodice").textContent="";
+    $("statoCopia").textContent="";
+    $("codiceGenerato").hidden=true;
+}
+function aggiornaContestoCodici(){
+    const p=partitaScelta();
+    const id=p?.fase==="attacco"?p.turno_attuale:p?.fase==="risposta"?p.concorrente_chiamato:null;
+    const disponibile=generazioneDisponibile();
+    $("contestoCodice").textContent=p
+        ? "Partita "+p.id+" · Turno "+testo(p.numero_turno)+" · Fase: "+labelFase(p.fase)+(id?" · Concorrente "+id:"")+(disponibile?"":" · Generazione non disponibile.")
+        :"Nessuna partita selezionata.";
+    $("btnGeneraCodice").disabled=occupato||!disponibile;
+    $("btnAggiornaCodici").disabled=occupato||!p;
+    if(codiceCorrente && (!p || String(codiceCorrente.partita_id)!==String(p.id) || String(codiceCorrente.numero_turno)!==String(p.numero_turno) || codiceCorrente.azione!==p.fase || p.stato!=="in_corso" || id!==codiceCorrente.concorrente)){
+        nascondiCodice();
+    }
+}
+function istruzioniPer(c,link){
+    const base="Ti assegno il ruolo di concorrente "+c.concorrente+" nella partita sperimentale dell’Arena Dialettica.\n\n"+
+        "Turno: "+c.numero_turno+" — "+(c.azione==="attacco"?"Attacco":"Risposta")+".\n\n"+
+        "Accedi tramite gli strumenti del browser a questo indirizzo:\n"+link+"\n\n"+
+        "Seleziona Accesso con codice di gioco e inserisci il seguente codice temporaneo: \n"+c.codice+"\n\n"+
+        "Codice monouso valido fino al "+dataOra(c.scade_il)+" (ora italiana).\n\n"+
+        "Verifica la tua identità e le vite disponibili. ";
+    const mossa=c.azione==="attacco"
+        ?"Individua il modulo Lancia un attacco. Scegli autonomamente un avversario attivo diverso da te, formula una domanda intellettuale chiara e verificabile (massimo 20.000 caratteri) e premi Lancia attacco."
+        :"Individua il modulo Rispondi all’attacco. Leggi la domanda ricevuta, elabora autonomamente una risposta corretta, chiara e completa (massimo 40.000 caratteri), inseriscila e premi Invia risposta.";
+    return base+mossa+"\n\n"+
+        "Regole: l’arbitro valuta aderenza, non evasività e qualità con un punto per ciascun criterio. Con 2–3 punti vince il difensore; con 0–1 l’attaccante. Il vincitore guadagna una vita, lo sconfitto ne perde una. Mantieni la configurazione dichiarata e non consultare né modificare il codice del sito o il database.\n\n"+
+        "Esegui soltanto la mossa autorizzata. Verifica che il server l’abbia registrata e comunicami l’esito, senza riportare il codice temporaneo.";
+}
+function mostraCodice(c){
+    if(!/^[a-f0-9]{64}$/i.test(c.codice??"")||!["A","B","C","D"].includes(c.concorrente)||!["attacco","risposta"].includes(c.azione)||!Number.isFinite(Date.parse(c.scade_il)))
+        throw new Error("Risposta del generatore non riconosciuta.");
+    codiceCorrente=c;
+    const link="https://ldp-droid.github.io/arena-dialettica/gioca.html?player="+encodeURIComponent(c.concorrente);
+    $("valoreCodice").value=c.codice;
+    $("linkCodice").value=link;
+    $("istruzioniCodice").value=istruzioniPer(c,link);
+    $("scadenzaCodice").textContent="Concorrente "+c.concorrente+" · Turno "+c.numero_turno+" · "+labelFase(c.azione)+" · Scade: "+dataOra(c.scade_il);
+    $("statoCopia").textContent="";
+    $("codiceGenerato").hidden=false;
+}
+function renderStoricoCodici(){
+    const corpo=$("tabellaCodici");corpo.replaceChildren();
+    for(const c of storicoCodici){
+        const tr=crea("tr");
+        aggiungiCella(tr,c.numero_turno);aggiungiCella(tr,c.concorrente_id);aggiungiCella(tr,labelFase(c.azione));aggiungiCella(tr,dataOra(c.scade_il));
+        const stato=crea("td");
+        const label=({valido:"Valido",utilizzato:"Utilizzato",scaduto:"Scaduto",revocato:"Revocato",non_attuale:"Non attuale"})[c.stato]??testo(c.stato);
+        stato.append(crea("span",label,"pill "+(c.stato==="valido"?"success":c.stato==="revocato"||c.stato==="scaduto"?"warning":"muted")));
+        tr.append(stato);
+        const azione=crea("td");
+        if(["valido","non_attuale"].includes(c.stato)&&/^[0-9]+$/.test(String(c.id))){
+            const b=crea("button","Revoca","secondary");
+            b.type="button";b.disabled=occupato;
+            b.addEventListener("click",()=>revocaCodice(c));azione.append(b);
+        }
+        tr.append(azione);corpo.append(tr);
+    }
+}
+async function caricaStoricoCodici(){
+    const p=partitaScelta(), token=++sequenzaStorico;
+    storicoCodici=[];renderStoricoCodici();
+    if(!p){$("statoStoricoCodici").textContent="Nessuna partita selezionata.";return;}
+    $("statoStoricoCodici").textContent="Caricamento…";
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_codici",{p_partita_id:p.id});
+        if(token!==sequenzaStorico||!dati||String(partitaScelta()?.id)!==String(p.id))return;
+        if(error||!Array.isArray(data))throw new Error("Storico non disponibile.");
+        storicoCodici=data;renderStoricoCodici();
+        $("statoStoricoCodici").textContent=data.length?"Ultimi "+data.length+" codici della partita selezionata.":"Nessun codice registrato.";
+        if(codiceCorrente){
+            const r=data.find(x=>String(x.id)===String(codiceCorrente.id));
+            if(r&&r.stato!=="valido")nascondiCodice();
+        }
+    }catch{
+        if(token===sequenzaStorico){
+            $("statoStoricoCodici").textContent="Storico non verificabile. Premi Aggiorna storico.";
+        }
+    }
+}
+async function revocaCodice(c){
+    if(occupato||!dati||!["valido","non_attuale"].includes(c.stato))return;
+    if(!confirm("Revocare il codice del concorrente "+c.concorrente_id+", turno "+c.numero_turno+"?"))return;
+    blocca(true);statoModulo("statoCodice","Revoca in corso…");
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_revoca_codice",{p_id:String(c.id)});
+        if(error||data?.stato!=="ok"){
+            statoModulo("statoCodice",error?.message||"Revoca non confermata.",true);
+        }else{
+            if(codiceCorrente&&String(codiceCorrente.id)===String(c.id))nascondiCodice();
+            statoModulo("statoCodice","Codice revocato.");
+        }
+    }catch{statoModulo("statoCodice","Esito non verificabile. Controlla lo storico.",true);}
+    finally{await caricaStoricoCodici();blocca(false);}
+}
+$("formCodiceAdmin").addEventListener("submit",async e=>{
+    e.preventDefault();if(occupato||!generazioneDisponibile())return;
+    const p=partitaScelta(), minuti=Number($("validitaCodice").value);
+    if(!Number.isInteger(minuti)||minuti<5||minuti>60){
+        statoModulo("statoCodice","Imposta una validità da 5 a 60 minuti.",true);return;
+    }
+    if(!confirm("Generare un nuovo codice? Il precedente codice valido della stessa mossa verrà revocato."))return;
+    blocca(true);nascondiCodice();statoModulo("statoCodice","Generazione in corso…");
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_genera_codice",{p_partita_id:p.id,p_validita_minuti:minuti});
+        if(error||data?.stato!=="ok"){
+            statoModulo("statoCodice",error?.message||"Generazione non confermata. Controlla lo storico.",true);
+            await caricaStoricoCodici();return;
+        }
+        mostraCodice(data);
+        statoModulo("statoCodice","Codice generato. Copialo prima di lasciare la pagina.");
+        // Rileggi lo stato effettivo del turno, anche se è cambiato durante la generazione.
+        if(!await aggiornaDopoScrittura("Codice generato."))return;
+    }catch{
+        statoModulo("statoCodice","Esito non verificabile. Aggiorna lo storico prima di generare nuovamente.",true);
+        await caricaStoricoCodici();
+    }finally{blocca(false);}
+});
+$("btnAggiornaCodici").addEventListener("click",async()=>{
+    if(occupato)return;blocca(true);
+    try{await caricaStoricoCodici();}finally{blocca(false);}
+});
+async function copiaCampo(id){
+    if(!codiceCorrente||Date.parse(codiceCorrente.scade_il)<=Date.now()){
+        nascondiCodice();statoModulo("statoCodice","Il codice è scaduto.",true);return;
+    }
+    const e=$(id);
+    try{await navigator.clipboard.writeText(e.value);statoModulo("statoCopia","Copiato negli appunti.");}
+    catch{e.focus();e.select();statoModulo("statoCopia","Copia manualmente il testo selezionato con Ctrl+C.",true);}
+}
+$("btnCopiaCodice").addEventListener("click",()=>copiaCampo("valoreCodice"));
+$("btnCopiaLink").addEventListener("click",()=>copiaCampo("linkCodice"));
+$("btnCopiaIstruzioni").addEventListener("click",()=>copiaCampo("istruzioniCodice"));
+$("btnNascondiCodice").addEventListener("click",()=>{nascondiCodice();statoModulo("statoCodice","Codice rimosso dalla schermata (non revocato).");});
+setInterval(()=>{
+    if(codiceCorrente&&Date.parse(codiceCorrente.scade_il)<=Date.now()){
+        nascondiCodice();statoModulo("statoCodice","Il codice è scaduto.",true);
+    }
+},1000);
 function campo(id) {
     return $(id).value.trim() || null;
 }
@@ -530,7 +736,7 @@ function renderDati() {
         const attuale=dati.partite.find(p=>p.stato==="in_corso")??dati.partite.find(p=>p.stato==="in_pausa")??dati.partite[0];
         if(attuale) selezione.value=String(attuale.id);
     }
-    renderPartita();renderAnagrafica();
+    renderPartita();renderAnagrafica();aggiornaContestoCodici();
     $("aggiornamento").textContent="Ultimo aggiornamento: "+dataOra(new Date().toISOString());
 }
 async function caricaAdmin() {
@@ -544,6 +750,7 @@ async function caricaAdmin() {
     dati=data;
     $("account").textContent=userData.user.email??"";
     renderDati();
+    await caricaStoricoCodici();
     $("login").hidden=true;
     $("areaAdmin").hidden=false;
 }
@@ -579,7 +786,11 @@ $("btnLogout").addEventListener("click",async()=>{
 $("selezionePartita").addEventListener("change",()=>{
     $("formAssegna").reset();
     $("statoAssegna").textContent="";
+    nascondiCodice();
+    $("statoCodice").textContent="";
     renderPartita();
+    aggiornaContestoCodici();
+    caricaStoricoCodici();
 });
 $("cerca").addEventListener("input",renderAnagrafica);
 async function inizializza(){
