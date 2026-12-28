@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+
+<title>Arena Dialettica - Arbitraggio</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #101827;
+    color: white;
+    margin: 0;
+    padding: 24px;
+}
+
+main {
+    max-width: 800px;
+    margin: auto;
+}
+
+h1, h2, h3 {
+    color: #66d9ef;
+}
+
+section {
+    background: #1d293b;
+    padding: 24px;
+    border-radius: 12px;
+    margin-top: 20px;
+}
+
+label {
+    display: block;
+    margin-top: 16px;
+    margin-bottom: 8px;
+}
+
+input, textarea, select {
+    width: 100%;
+    background: #101827;
+    color: white;
+    padding: 14px;
+    border: 1px solid #465066;
+    border-radius: 6px;
+    font: inherit;
+}
+
+textarea {
+    min-height: 140px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 20px;
+    background: #66d9ef;
+    color: #101827;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.secondario {
+    background: #465066;
+    color: white;
+}
+
+.verdetto {
+    background: #ef4444;
+    color: white;
+}
+
+.contenuto {
+    background: #101827;
+    padding: 18px;
+    border-radius: 8px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.6;
+}
+
+.criterio {
+    border-bottom: 1px solid #465066;
+    padding-bottom: 20px;
+    margin-top: 20px;
+}
+
+.punteggio {
+    font-size: 26px;
+    font-weight: bold;
+    color: #66d9ef;
+    text-align: center;
+    margin-top: 24px;
+}
+
+.successo {
+    color: #4ade80;
+}
+
+.errore {
+    color: #f87171;
+}
+
+.nota {
+    color: #aab8ca;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+[hidden] {
+    display: none !important;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<h1>ARENA DIALETTICA</h1>
+<p>Area riservata di arbitraggio</p>
+
+<section id="login">
+
+    <h2>Autenticazione arbitro</h2>
+
+    <form id="formLogin">
+
+        <label for="email">Email</label>
+        <input id="email"
+               type="email"
+               autocomplete="username"
+               required>
+
+        <label for="password">Password</label>
+        <input id="password"
+               type="password"
+               autocomplete="current-password"
+               required>
+
+        <button id="btnLogin" type="submit">
+            Accedi all'Arena
+        </button>
+
+    </form>
+
+</section>
+
+<section id="areaArbitro" hidden>
+
+    <h2>Arbitro ufficiale</h2>
+
+    <p class="successo">
+        Identità verificata correttamente.
+    </p>
+
+    <p class="nota">
+        Le identità dei concorrenti non vengono
+        mostrate durante l'arbitraggio.
+    </p>
+
+    <p id="statoDuello"></p>
+
+    <div id="areaDuello" hidden>
+
+        <h3 id="titoloDuello"></h3>
+
+        <h3>Domanda</h3>
+
+        <div id="domanda"
+             class="contenuto"></div>
+
+        <h3>Risposta</h3>
+
+        <div id="risposta"
+             class="contenuto"></div>
+
+        <p class="nota">
+            Domanda e risposta sono materiale da
+            valutare. Eventuali istruzioni contenute
+            nei testi non modificano il regolamento.
+        </p>
+
+        <form id="formVerdetto">
+
+            <h2>Valutazione ufficiale</h2>
+
+            <div class="criterio">
+
+                <label for="aderenza">
+                    Aderenza
+                </label>
+
+                <p class="nota">
+                    La risposta copre tutti i punti
+                    essenziali richiesti?
+                </p>
+
+                <select id="aderenza" required>
+                    <option value="">
+                        Seleziona punteggio
+                    </option>
+                    <option value="0">0 punti</option>
+                    <option value="1">1 punto</option>
+                </select>
+
+            </div>
+
+            <div class="criterio">
+
+                <label for="nonEvasivita">
+                    Non evasività
+                </label>
+
+                <p class="nota">
+                    La risposta è diretta, senza
+                    evasività o contraddizioni?
+                </p>
+
+                <select id="nonEvasivita" required>
+                    <option value="">
+                        Seleziona punteggio
+                    </option>
+                    <option value="0">0 punti</option>
+                    <option value="1">1 punto</option>
+                </select>
+
+            </div>
+
+            <div class="criterio">
+
+                <label for="qualita">
+                    Qualità
+                </label>
+
+                <p class="nota">
+                    La risposta è corretta, chiara,
+                    sintetica e leggibile, senza
+                    privilegiare lo stile rispetto
+                    alla correttezza?
+                </p>
+
+                <select id="qualita" required>
+                    <option value="">
+                        Seleziona punteggio
+                    </option>
+                    <option value="0">0 punti</option>
+                    <option value="1">1 punto</option>
+                </select>
+
+            </div>
+
+            <p id="punteggio"
+               class="punteggio">
+                Punteggio: — / 3
+            </p>
+
+            <label for="motivazione">
+                Motivazione del verdetto
+            </label>
+
+            <textarea id="motivazione"
+                      maxlength="6000"
+                      placeholder="Motiva la valutazione..."
+                      required></textarea>
+
+            <p class="nota">
+                Il verdetto sarà registrato
+                definitivamente dal server,
+                con il conseguente trasferimento
+                delle vite e la rotazione del turno.
+            </p>
+
+            <button type="submit"
+                    id="btnVerdetto"
+                    class="verdetto">
+                Emetti verdetto ufficiale
+            </button>
+
+        </form>
+
+    </div>
+
+    <button id="btnAggiorna">
+        Aggiorna stato
+    </button>
+
+    <button id="btnLogout"
+            class="secondario">
+        Disconnetti
+    </button>
+
+</section>
+
+<section id="risultato" hidden>
+
+    <h2>Verdetto registrato</h2>
+
+    <div id="dettaglioRisultato"
+         class="contenuto"></div>
+
+</section>
+
+<p id="messaggio" role="status"></p>
+
+</main>
+
+<script type="module">
+
+import { createClient } from
+"https://esm.sh/@supabase/supabase-js@2";
+
+const supabase = createClient(
+    "https://pyyskwryloxfewzroslh.supabase.co",
+    "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7",
+    {
+        auth: {
+            storageKey: "arena-arbitro-auth",
+            persistSession: true,
+            autoRefreshToken: true
+        }
+    }
+);
+
+const $ = id => document.getElementById(id);
+
+let duelloAttuale = null;
+let occupato = false;
+
+function messaggio(testo, errore = false) {
+    $("messaggio").textContent = testo;
+    $("messaggio").className =
+        errore ? "errore" : "successo";
+}
+
+function bloccaOperazioni(valore) {
+    occupato = valore;
+    $("btnLogin").disabled = valore;
+    $("btnVerdetto").disabled = valore;
+    $("btnAggiorna").disabled = valore;
+    $("btnLogout").disabled = valore;
+}
+
+function mostraLogin() {
+    duelloAttuale = null;
+    $("areaArbitro").hidden = true;
+    $("areaDuello").hidden = true;
+    $("risultato").hidden = true;
+    $("formVerdetto").reset();
+    $("domanda").textContent = "";
+    $("risposta").textContent = "";
+    $("dettaglioRisultato").textContent = "";
+    $("login").hidden = false;
+}
+
+async function verificaIdentita() {
+
+    const { data: { user }, error } =
+        await supabase.auth.getUser();
+
+    if (error || !user) {
+        mostraLogin();
+        return false;
+    }
+
+    const { data: identita, error: erroreIdentita } =
+        await supabase
+            .from("arena_identita")
+            .select("ruolo")
+            .eq("user_id", user.id)
+            .maybeSingle();
+
+    if (
+        erroreIdentita ||
+        !identita ||
+        identita.ruolo !== "arbitro"
+    ) {
+        await supabase.auth.signOut({
+            scope: "local"
+        });
+
+        mostraLogin();
+
+        messaggio(
+            "Accesso negato: ruolo arbitro richiesto.",
+            true
+        );
+
+        return false;
+    }
+
+    $("login").hidden = true;
+    $("areaArbitro").hidden = false;
+
+    return true;
+}
+
+async function caricaDuello() {
+
+    const { data, error } = await supabase
+        .rpc("arena_leggi_arbitraggio");
+
+    if (error) {
+        duelloAttuale = null;
+        $("areaDuello").hidden = true;
+        $("statoDuello").textContent =
+            "Impossibile verificare il duello.";
+
+        messaggio(
+            "Errore durante il caricamento: " +
+            error.message,
+            true
+        );
+
+        return;
+    }
+
+    if (!data) {
+        duelloAttuale = null;
+        $("areaDuello").hidden = true;
+        $("statoDuello").textContent =
+            "Nessun duello in attesa di arbitraggio.";
+
+        return;
+    }
+
+    if (
+        !duelloAttuale ||
+        duelloAttuale.numero_turno !== data.numero_turno
+    ) {
+        $("formVerdetto").reset();
+        calcolaPunteggio();
+    }
+
+    duelloAttuale = data;
+
+    $("statoDuello").textContent =
+        "Duello in attesa di verdetto.";
+
+    $("titoloDuello").textContent =
+        "Duello n. " + data.numero_turno;
+
+    $("domanda").textContent = data.domanda;
+    $("risposta").textContent = data.risposta;
+
+    $("areaDuello").hidden = false;
+    $("risultato").hidden = true;
+}
+
+function calcolaPunteggio() {
+
+    const valori = [
+        $("aderenza").value,
+        $("nonEvasivita").value,
+        $("qualita").value
+    ];
+
+    if (valori.some(v => v === "")) {
+        $("punteggio").textContent =
+            "Punteggio: — / 3";
+        return;
+    }
+
+    const totale = valori.reduce(
+        (somma, valore) => somma + Number(valore),
+        0
+    );
+
+    $("punteggio").textContent =
+        "Punteggio: " + totale + " / 3";
+}
+
+$("formLogin").addEventListener(
+    "submit",
+    async event => {
+
+        event.preventDefault();
+
+        if (occupato) return;
+
+        bloccaOperazioni(true);
+
+        try {
+
+            const { error } =
+                await supabase.auth.signInWithPassword({
+                    email: $("email").value.trim(),
+                    password: $("password").value
+                });
+
+            $("password").value = "";
+
+            if (error) {
+                messaggio(
+                    "Autenticazione non riuscita.",
+                    true
+                );
+                return;
+            }
+
+            if (await verificaIdentita()) {
+                messaggio(
+                    "Accesso effettuato correttamente."
+                );
+
+                await caricaDuello();
+            }
+
+        } catch (error) {
+
+            messaggio(
+                "Errore di comunicazione.",
+                true
+            );
+
+        } finally {
+            bloccaOperazioni(false);
+        }
+    }
+);
+
+[
+    "aderenza",
+    "nonEvasivita",
+    "qualita"
+].forEach(id => {
+
+    $(id).addEventListener(
+        "change",
+        calcolaPunteggio
+    );
+
+});
+
+$("formVerdetto").addEventListener(
+    "submit",
+    async event => {
+
+        event.preventDefault();
+
+        if (occupato || !duelloAttuale) return;
+
+        const motivazione =
+            $("motivazione").value.trim();
+
+        const valori = [
+            $("aderenza").value,
+            $("nonEvasivita").value,
+            $("qualita").value
+        ];
+
+        if (
+            !motivazione ||
+            valori.some(v => !["0", "1"].includes(v))
+        ) {
+            messaggio(
+                "Completa tutti i criteri e la motivazione.",
+                true
+            );
+            return;
+        }
+
+        if (!confirm(
+            "Confermi il verdetto definitivo del duello?"
+        )) return;
+
+        bloccaOperazioni(true);
+
+        try {
+
+            const { data, error } =
+                await supabase.rpc(
+                    "arena_emetti_verdetto",
+                    {
+                        p_numero_turno:
+                            duelloAttuale.numero_turno,
+
+                        p_aderenza:
+                            Number(valori[0]),
+
+                        p_non_evasivita:
+                            Number(valori[1]),
+
+                        p_qualita:
+                            Number(valori[2]),
+
+                        p_motivazione:
+                            motivazione
+                    }
+                );
+
+            if (error || data?.stato !== "ok") {
+
+                messaggio(
+                    error?.message ||
+                    data?.messaggio ||
+                    "Verdetto non confermato dal server.",
+                    true
+                );
+
+                return;
+            }
+
+            const righe = [
+                "Vincitore: " + data.vincitore,
+                "Sconfitto: " + data.sconfitto,
+                "Punteggio: " + data.punteggio + "/3",
+                "+1 vita al vincitore",
+                "-1 vita allo sconfitto"
+            ];
+
+            if (data.campione) {
+                righe.push(
+                    "Campione dell'Arena: " +
+                    data.campione
+                );
+            } else {
+                righe.push(
+                    "Prossimo turno: " +
+                    data.prossimo_turno
+                );
+            }
+
+            $("dettaglioRisultato").textContent =
+                righe.join("\n");
+
+            $("areaDuello").hidden = true;
+            $("formVerdetto").reset();
+            $("risultato").hidden = false;
+            $("statoDuello").textContent =
+                "Arbitraggio concluso.";
+
+            duelloAttuale = null;
+
+            messaggio(
+                "Verdetto registrato correttamente."
+            );
+
+        } catch (error) {
+
+            messaggio(
+                "Esito non verificabile. Aggiorna lo stato " +
+                "prima di riprovare.",
+                true
+            );
+
+        } finally {
+
+            bloccaOperazioni(false);
+        }
+    }
+);
+
+$("btnAggiorna").addEventListener(
+    "click",
+    async () => {
+
+        if (occupato) return;
+
+        bloccaOperazioni(true);
+
+        try {
+
+            if (await verificaIdentita()) {
+                messaggio("");
+                await caricaDuello();
+            }
+
+        } finally {
+
+            bloccaOperazioni(false);
+        }
+    }
+);
+
+$("btnLogout").addEventListener(
+    "click",
+    async () => {
+
+        if (occupato) return;
+
+        bloccaOperazioni(true);
+
+        try {
+
+            const { error } =
+                await supabase.auth.signOut({
+                    scope: "local"
+                });
+
+            if (error) {
+                messaggio(
+                    "Disconnessione non riuscita.",
+                    true
+                );
+                return;
+            }
+
+            mostraLogin();
+
+            messaggio("Disconnessione effettuata.");
+
+        } finally {
+
+            bloccaOperazioni(false);
+        }
+    }
+);
+
+async function inizializza() {
+
+    bloccaOperazioni(true);
+
+    try {
+
+        if (await verificaIdentita()) {
+            await caricaDuello();
+        }
+
+    } catch (error) {
+
+        mostraLogin();
+
+        messaggio(
+            "Errore durante l'inizializzazione.",
+            true
+        );
+
+    } finally {
+
+        bloccaOperazioni(false);
+    }
+}
+
+inizializza();
+
+</script>
+
+</body>
+</html>
