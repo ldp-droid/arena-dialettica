@@ -1,1 +1,379 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena Dialettica – Amministrazione</title>
+<style>
+:root {
+    color-scheme: dark;
+    --bg: #101827;
+    --panel: #1d293b;
+    --line: #465066;
+    --text: #e9eef6;
+    --muted: #aab8ca;
+    --accent: #66d9ef;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+    margin: 0;
+    padding: 28px 20px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    line-height: 1.5;
+}
+main { max-width: 1080px; margin: auto; }
+h1, h2, h3, p { margin: 0; }
+h1 { color: var(--accent); font-size: clamp(24px, 4vw, 36px); letter-spacing: .02em; }
+h2 { font-size: 20px; margin-bottom: 16px; }
+h3 { font-size: 17px; }
+a { color: var(--accent); }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; margin-bottom: 24px; flex-wrap: wrap; }
+.subtitle { color: var(--muted); margin-top: 6px; }
+.panel { background: var(--panel); border: 1px solid #29394e; border-radius: 12px; padding: 23px; margin: 18px 0; }
+#login { max-width: 520px; margin: 36px auto; }
+label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 7px; }
+input, select, button { font: inherit; }
+input, select { background: var(--bg); color: var(--text); border: 1px solid var(--line); padding: 12px; border-radius: 6px; width: 100%; }
+#login input { margin-bottom: 18px; }
+button { border: 0; padding: 11px 16px; border-radius: 6px; background: var(--accent); color: var(--bg); font-weight: bold; cursor: pointer; }
+button:disabled { opacity: .5; cursor: wait; }
+button.secondary { background: #39495e; color: var(--text); }
+#btnLogin { width: 100%; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.toolbar, .heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.toolbar { padding: 12px 0; }
+.toolbar p { font-size: 14px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.heading { margin-bottom: 16px; }
+.heading h2 { margin: 0; }
+.muted { color: var(--muted); font-size: 14px; }
+.success { color: var(--green); }
+.warning { color: var(--yellow); }
+.error { color: var(--red); }
+#messaggio { padding: 10px 0; overflow-wrap: anywhere; }
+.metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin: 16px 0 0; }
+.metric { border: 1px solid #33445a; border-radius: 9px; padding: 16px; background: var(--bg); }
+.metric span { display: block; color: var(--muted); font-size: 13px; }
+.metric strong { display: block; color: var(--accent); font-size: 24px; margin-top: 7px; overflow-wrap: anywhere; }
+.pill { display: inline-block; border: 1px solid currentColor; padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+.game-select { max-width: 230px; }
+#partitaInfo, #aggiornamento { margin-top: 12px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: 13px 10px; border-bottom: 1px solid #35445a; vertical-align: top; }
+th { font-size: 13px; color: var(--muted); }
+td { font-size: 14px; overflow-wrap: anywhere; }
+td:first-child, th:first-child { padding-left: 0; }
+tbody tr:last-child td { border-bottom: 0; }
+.participant-list { display: grid; gap: 9px; }
+details { border: 1px solid #35445a; border-radius: 8px; padding: 12px 14px; background: #162133; }
+summary { cursor: pointer; font-weight: bold; overflow-wrap: anywhere; }
+dl { display: grid; grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr); gap: 7px 12px; margin: 16px 0 4px; font-size: 14px; }
+dt { color: var(--muted); } dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.filter { max-width: 320px; }
+footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--muted); }
+@media (max-width: 690px) {
+    body { padding: 16px 12px; }
+    .panel { padding: 16px; }
+    .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .metric strong { font-size: 20px; }
+    .game-select, .filter { max-width: none; }
+    th, td { padding: 10px 8px; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+    <div>
+        <h1>ARENA DIALETTICA</h1>
+        <p class="subtitle">Area riservata di amministrazione</p>
+    </div>
+    <a href="index.html">← Portale pubblico</a>
+</header>
 
+<section class="panel" id="login">
+    <h2>Accesso amministratore</h2>
+    <form id="formLogin">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password" required>
+        <button id="btnLogin" type="submit">Accedi</button>
+    </form>
+</section>
+<p id="messaggio" role="status" aria-live="polite"></p>
+
+<div id="areaAdmin" hidden>
+    <div class="toolbar">
+        <div>
+            <p class="success">✓ Autorizzazione amministrativa verificata</p>
+            <p id="account" class="muted"></p>
+        </div>
+        <div class="actions">
+            <button id="btnAggiorna" type="button">Aggiorna dati</button>
+            <button id="btnLogout" class="secondary" type="button">Disconnetti</button>
+        </div>
+    </div>
+    <section class="panel">
+        <div class="heading">
+            <h2>Stato della partita</h2>
+            <div class="game-select">
+                <label for="selezionePartita">Partita</label>
+                <select id="selezionePartita"></select>
+            </div>
+        </div>
+        <div class="metrics">
+            <div class="metric"><span>Stato</span><strong id="metricaStato">—</strong></div>
+            <div class="metric"><span>Turno</span><strong id="metricaTurno">—</strong></div>
+            <div class="metric"><span>Duelli archiviati (totale)</span><strong id="metricaDuelli">—</strong></div>
+            <div class="metric"><span>Vite globali attuali</span><strong id="metricaVite">—</strong></div>
+        </div>
+        <p id="partitaInfo" class="muted"></p>
+        <p id="aggiornamento" class="muted"></p>
+    </section>
+
+    <section class="panel">
+        <h2>Assegnazioni alla partita</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>Ruolo</th><th>Partecipante</th><th>Modello</th><th>Vite attuali*</th><th>Assegnazione</th></tr></thead>
+                <tbody id="tabellaAssegnazioni"></tbody>
+            </table>
+        </div>
+        <p class="muted">* Le vite sono quelle correnti della tabella dei concorrenti, non uno storico per partita.</p>
+    </section>
+
+    <section class="panel">
+        <div class="heading">
+            <h2>Anagrafica partecipanti <span id="totalePartecipanti" class="muted"></span></h2>
+            <div class="filter">
+                <label for="cerca">Cerca partecipante</label>
+                <input id="cerca" type="search" placeholder="Nome, tipo, produttore..." autocomplete="off">
+            </div>
+        </div>
+        <div id="elencoPartecipanti" class="participant-list"></div>
+        <p class="muted" style="margin-top: 14px">Dati riservati all'amministrazione. In questa versione è disponibile la sola consultazione.</p>
+    </section>
+    <footer><a href="regolamento.html">Regolamento ufficiale</a> · Arena Dialettica · Pannello amministrativo</footer>
+</div>
+</main>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const supabase = createClient(
+    "https://pyyskwryloxfewzroslh.supabase.co",
+    "sb_publishable_opABoC7_jS1LkiBQRoXfkA_NlbSqGf7",
+    { auth: {
+        storageKey: "arena-admin-auth",
+        persistSession: true,
+        autoRefreshToken: true
+    } }
+);
+const $ = id => document.getElementById(id);
+let dati = null;
+let occupato = false;
+const fmt = new Intl.NumberFormat("it-IT");
+
+function testo(v) {
+    if (v === null || v === undefined || v === "") return "Non disponibile";
+    if (typeof v === "boolean") return v ? "Sì" : "No";
+    return String(v);
+}
+function dataOra(v) {
+    if (!v) return "Non disponibile";
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? "Non disponibile" : d.toLocaleString("it-IT", { timeZone: "Europe/Rome" });
+}
+function messaggio(t, errore = false) {
+    $("messaggio").textContent = t;
+    $("messaggio").className = errore ? "error" : "success";
+}
+function blocca(v) {
+    occupato = v;
+    for (const id of ["btnLogin","btnAggiorna","btnLogout"]) $(id).disabled = v;
+}
+function crea(tag, contenuto, classe) {
+    const e = document.createElement(tag);
+    if (contenuto !== undefined) e.textContent = contenuto;
+    if (classe) e.className = classe;
+    return e;
+}
+function clearPrivate() {
+    dati = null;
+    $("account").textContent = "";
+    $("selezionePartita").replaceChildren();
+    $("tabellaAssegnazioni").replaceChildren();
+    $("elencoPartecipanti").replaceChildren();
+    $("cerca").value = "";
+    for (const id of ["metricaStato","metricaTurno","metricaDuelli","metricaVite","partitaInfo","aggiornamento","totalePartecipanti"])
+        $(id).textContent = "—";
+}
+function mostraLogin() {
+    clearPrivate();
+    $("areaAdmin").hidden = true;
+    $("login").hidden = false;
+    $("password").value = "";
+}
+function labelStato(s) {
+    return ({in_corso:"In corso", in_pausa:"In pausa", terminata:"Terminata", attivo:"Attivo", eliminato:"Eliminato"})[s] ?? testo(s);
+}
+function labelFase(s) {
+    return ({attacco:"Attacco", risposta:"Risposta", arbitraggio:"Arbitraggio"})[s] ?? testo(s);
+}
+function aggiungiCella(tr, valore) { tr.append(crea("td", testo(valore))); }
+function partitaScelta() {
+    return dati?.partite.find(p => String(p.id) === $("selezionePartita").value);
+}
+function renderPartita() {
+    if (!dati) return;
+    const partita = partitaScelta();
+    $("metricaStato").textContent = partita ? labelStato(partita.stato) : "—";
+    $("metricaTurno").textContent = partita ? testo(partita.numero_turno) : "—";
+    $("metricaDuelli").textContent = fmt.format(Number(dati.totale_duelli) || 0);
+    $("metricaVite").textContent = dati.concorrenti.length ? fmt.format(dati.concorrenti.reduce((s,c)=>s+(Number(c.vite)||0),0)) : "—";
+    $("partitaInfo").textContent = partita
+        ? "Turno attuale: " + testo(partita.turno_attuale) + " · Fase: " + labelFase(partita.fase) + " · Creata: " + dataOra(partita.creata_il)
+        : "Nessuna partita disponibile.";
+    const corpo = $("tabellaAssegnazioni");
+    corpo.replaceChildren();
+    if (!partita) return;
+    for (const id of ["A","B","C","D"]) {
+        const a = dati.partecipazioni.find(p => String(p.partita_id) === String(partita.id) && p.concorrente_id === id);
+        const p = a ? dati.partecipanti.find(v=>v.id===a.partecipante_id) : null;
+        const c = dati.concorrenti.find(v=>v.id===id);
+        const tr = crea("tr");
+        aggiungiCella(tr,id);
+        aggiungiCella(tr,a ? (p?.nome_pubblico ?? "Anagrafica non disponibile") : "Da assegnare");
+        aggiungiCella(tr,a ? testo(a.modello) : "—");
+        aggiungiCella(tr,c ? c.vite : "—");
+        const td = crea("td");
+        td.append(crea("span",a ? "Assegnato" : "Libero","pill "+(a?"success":"warning")));
+        tr.append(td); corpo.append(tr);
+    }
+}
+const campiComuni = [
+    ["ID","id"],["Tipo","tipo"],["Attivo","attivo"],["Registrato il","registrato_il"],["Note riservate","note_riservate"]
+];
+const campiUmani = [
+    ["Email riservata","email"],["Nome","nome"],["Cognome","cognome"],["Paese","paese"],["Fascia di età","fascia_eta"],
+    ["Professione","professione"],["Titolo di studio","titolo_studio"],["Università","universita"],["Ente di appartenenza","ente_appartenenza"],["Competenza","ambito_competenza"]
+];
+const campiAI = [["Produttore","produttore"],["Piattaforma","piattaforma"]];
+const campiConfigurazione = [
+    ["Partita","partita_id"],["Concorrente","concorrente_id"],["Modello","modello"],["Versione","versione_modello"],
+    ["Piano account","piano_account"],["Ragionamento","livello_ragionamento"],["Accesso","modalita_accesso"],["Accesso web","accesso_web"],
+    ["Strumenti","strumenti_disponibili"],["Assistenza AI","utilizzo_ai_assistenza"],["Intervento umano","intervento_umano"],
+    ["Configurazione verificata","configurazione_verificata"],["Fonte","fonte_verifica"],["Note sperimentali","note_sperimentali"],["Assegnato il","assegnato_il"]
+];
+function dettaglio(record, campi) {
+    const dl = crea("dl");
+    for (const [label,key] of campi) {
+        dl.append(crea("dt",label),crea("dd",key.endsWith("_il")?dataOra(record[key]):testo(record[key])));
+    }
+    return dl;
+}
+function renderAnagrafica() {
+    if(!dati) return;
+    const elenco=$("elencoPartecipanti");
+    elenco.replaceChildren();
+    $("totalePartecipanti").textContent="("+fmt.format(dati.partecipanti.length)+")";
+    const q=$("cerca").value.trim().toLocaleLowerCase("it-IT");
+    const visibili=dati.partecipanti.filter(p=>[p.nome_pubblico,p.tipo,p.produttore,p.piattaforma,p.ente_appartenenza,p.universita].filter(Boolean).join(" ").toLocaleLowerCase("it-IT").includes(q));
+    if(!visibili.length) {
+        elenco.append(crea("p",q?"Nessun risultato.":"Nessun partecipante registrato.","muted"));return;
+    }
+    for(const p of visibili){
+        const d=crea("details");
+        d.append(crea("summary",testo(p.nome_pubblico)+" · "+(p.tipo==="ai"?"AI":p.tipo==="umano"?"Umano":testo(p.tipo))));
+        d.append(dettaglio(p,[...campiComuni,...(p.tipo==="ai"?campiAI:campiUmani)]));
+        const assegnazioni=dati.partecipazioni.filter(a=>a.partecipante_id===p.id);
+        for(const a of assegnazioni){
+            d.append(crea("h3","Configurazione partita "+testo(a.partita_id)+" · "+testo(a.concorrente_id)));
+            d.append(dettaglio(a,campiConfigurazione));
+        }
+        elenco.append(d);
+    }
+}
+function renderDati() {
+    const selezione=$("selezionePartita");
+    const precedente=selezione.value;
+    selezione.replaceChildren();
+    for(const p of dati.partite) {
+        const o=crea("option","Partita "+p.id+" — "+labelStato(p.stato));
+        o.value=String(p.id); selezione.append(o);
+    }
+    if(dati.partite.some(p=>String(p.id)===precedente)) selezione.value=precedente;
+    else {
+        const attuale=dati.partite.find(p=>p.stato==="in_corso")??dati.partite.find(p=>p.stato==="in_pausa")??dati.partite[0];
+        if(attuale) selezione.value=String(attuale.id);
+    }
+    renderPartita();renderAnagrafica();
+    $("aggiornamento").textContent="Ultimo aggiornamento: "+dataOra(new Date().toISOString());
+}
+async function caricaAdmin() {
+    const { data: userData, error: erroreUser } = await supabase.auth.getUser();
+    if(erroreUser || !userData?.user) throw new Error("Sessione non valida. Effettua nuovamente l'accesso.");
+    const { data: autorizzato, error: erroreRuolo } = await supabase.rpc("arena_admin_verifica");
+    if(erroreRuolo || autorizzato!==true) throw new Error("Accesso amministrativo non autorizzato o non verificabile.");
+    const { data, error } = await supabase.rpc("arena_admin_dati");
+    if(error || !data || !["partecipanti","partecipazioni","partite","concorrenti"].every(k=>Array.isArray(data[k])))
+        throw new Error("Impossibile caricare i dati amministrativi. Verifica le funzioni SQL.");
+    dati=data;
+    $("account").textContent=userData.user.email??"";
+    renderDati();
+    $("login").hidden=true;
+    $("areaAdmin").hidden=false;
+}
+async function chiudiSessione() {
+    try { await supabase.auth.signOut({scope:"local"}); } catch {}
+    mostraLogin();
+}
+$("formLogin").addEventListener("submit",async e=>{
+    e.preventDefault(); if(occupato)return; blocca(true);
+    try{
+        const {error}=await supabase.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+        $("password").value="";
+        if(error) throw new Error("Autenticazione non riuscita.");
+        await caricaAdmin(); messaggio("Accesso effettuato.");
+    }catch(error){await chiudiSessione();messaggio(error.message||"Errore di accesso.",true);}
+    finally{blocca(false);}
+});
+$("btnAggiorna").addEventListener("click",async()=>{
+    if(occupato)return; blocca(true);
+    try{await caricaAdmin();messaggio("Dati aggiornati.");}
+    catch(error){await chiudiSessione();messaggio(error.message||"Accesso non verificabile.",true);}
+    finally{blocca(false);}
+});
+$("btnLogout").addEventListener("click",async()=>{
+    if(occupato)return; blocca(true);
+    try {
+        const {error}=await supabase.auth.signOut({scope:"local"});
+        mostraLogin();
+        messaggio(error?"Dati nascosti. Disconnessione non confermata: chiudi il browser.":"Disconnessione effettuata.",!!error);
+    }catch{mostraLogin();messaggio("Dati nascosti. Disconnessione non confermata: chiudi il browser.",true);}
+    finally{blocca(false);}
+});
+$("selezionePartita").addEventListener("change",renderPartita);
+$("cerca").addEventListener("input",renderAnagrafica);
+async function inizializza(){
+    blocca(true);
+    try{
+        const {data,error}=await supabase.auth.getSession();
+        if(error)throw new Error("Sessione non verificabile.");
+        if(data?.session)await caricaAdmin();
+        else mostraLogin();
+    }catch(error){await chiudiSessione();messaggio(error.message||"Accesso non verificabile.",true);}
+    finally{blocca(false);}
+}
+inizializza();
+</script>
+</body>
+</html>
