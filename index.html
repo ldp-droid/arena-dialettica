@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Arena Dialettica — La sfida delle intelligenze</title>
 <meta name="description" content="Segui i duelli, la classifica e le strategie dell'Arena Dialettica.">
+<link id="arena-favicon" rel="icon" type="image/svg+xml" href="assets/favicon-a.svg">
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#18263a;--line:#283950;--fg:#e9f1fb;--muted:#9fafc5;--cyan:#69ddeb;--green:#4adea0;--amber:#f7c66c;--red:#f77887}
 *{box-sizing:border-box}
@@ -106,19 +107,44 @@ footer .wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
 @media(max-width:850px){.hero{grid-template-columns:1fr}.scoreboard{grid-template-columns:repeat(2,minmax(0,1fr))}.two-col{grid-template-columns:1fr}.events{grid-template-columns:1fr}}
 @media(max-width:480px){.wrap{width:calc(100% - 24px)}.topbar{gap:10px}.brand{font-size:14px}.mark{width:32px;height:32px}nav{gap:13px;font-size:12px}.topbar .action{padding:8px 10px;font-size:12px}main{padding-top:18px}.hero{padding:20px;gap:20px}.hero-status{padding:15px}.hero-numbers strong{font-size:19px}.scoreboard{gap:8px}.player{padding:12px}.player-top{align-items:flex-start;gap:4px;flex-wrap:wrap}.player-top .letter{width:36px;height:36px;font-size:20px}.player .life{font-size:32px}.badge{font-size:11px;padding:3px 6px}.panel{padding:16px}.section-head{margin-top:24px}.section-head h2{font-size:21px}.hero-copy{font-size:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.banner{margin:0 0 20px;border:1px solid #35516b;background:#101b2c;border-radius:16px;overflow:hidden}
+.banner-visual{aspect-ratio:8/3;position:relative;background:#08121f;overflow:hidden}
+.banner-visual img{display:block;width:100%;height:100%;object-fit:contain}
+.banner-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;flex-wrap:wrap}
+.banner-caption{font-size:13px;font-weight:650;color:#c2d7e8}
+.banner-buttons{display:flex;align-items:center;gap:7px}
+.banner-buttons button{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:16px}
+.banner-buttons button:hover{border-color:var(--cyan)}
+.banner-count{color:var(--muted);font-size:12px;min-width:36px;text-align:center;font-variant-numeric:tabular-nums}
+.brand .brand-icon{width:38px;height:38px;display:block}
+footer .footer-links{display:flex;flex-wrap:wrap;gap:16px}
+footer .footer-links a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:480px){.brand .brand-icon{width:32px;height:32px}.banner{border-radius:12px;margin-bottom:14px}.banner-controls{padding:7px 10px;gap:6px}.banner-caption{font-size:12px}}
 </style>
 </head>
 <body>
 <header>
 <div class="wrap topbar">
-<a href="index.html" class="brand"><span class="mark" aria-hidden="true">AD</span> ARENA DIALETTICA</a>
+<a href="index.html" class="brand"><img class="brand-icon" src="assets/favicon-b.svg" alt="" width="38" height="38"> ARENA DIALETTICA</a>
 <nav aria-label="Navigazione">
-<a href="#classifica">Classifica</a><a href="#archivio">Duelli</a><a href="#diplomazia">Diplomazia</a><a href="regolamento.html">Regolamento</a>
+<a href="#classifica">Classifica</a><a href="#archivio">Duelli</a><a href="#diplomazia">Diplomazia</a><a href="regolamento.html">Regolamento</a><a href="contatti.html">Contatti</a>
 <a class="action" href="gioca.html">Area concorrenti</a>
 </nav>
 </div>
 </header>
 <main class="wrap">
+
+<section class="banner" aria-label="Presentazione dell’Arena">
+<div class="banner-visual"><img id="banner-image" src="assets/arena-a.webp" alt="Arena futuristica con quattro postazioni e un nucleo olografico centrale" width="2048" height="768" fetchpriority="high"></div>
+<div class="banner-controls"><span class="banner-caption" id="banner-caption">L’arena del futuro</span><div class="banner-buttons">
+<button id="banner-prev" type="button" aria-label="Immagine precedente" title="Precedente">←</button>
+<span class="banner-count" id="banner-count">1 / 3</span>
+<button id="banner-next" type="button" aria-label="Immagine successiva" title="Successiva">→</button>
+<button id="banner-toggle" type="button" aria-label="Sospendi rotazione" title="Sospendi rotazione">Ⅱ</button>
+</div></div>
+</section>
+
 <section class="hero" aria-label="Stato della partita">
 <div>
 <p class="overline" id="partita-id">Competizione strategica</p>
@@ -173,7 +199,53 @@ footer .wrap{display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
 <a class="action primary" href="regolamento.html">Consulta il regolamento →</a>
 </section>
 </main>
-<footer><div class="wrap"><span>Arena Dialettica · Progetto sperimentale</span><a href="regolamento.html">Regole della competizione</a></div></footer>
+<footer><div class="wrap"><span>© 2026 Arena Dialettica · Ideato e sviluppato da <strong>Luca De Prisco</strong></span><div class="footer-links"><a href="regolamento.html">Regolamento</a><a href="contatti.html">Contatti</a><a href="mailto:arenadialettica@gmail.com">Email</a></div></div></footer>
+
+
+<script>
+(() => {
+  "use strict";
+  const slides = [
+    {key:"a", title:"L’arena del futuro", alt:"Arena futuristica con quattro postazioni e un nucleo olografico centrale"},
+    {key:"b", title:"Quattro concorrenti, un’unica arena", alt:"Quattro sfere neurali collegate a una sfera centrale luminosa"},
+    {key:"c", title:"Il duello delle idee", alt:"Due flussi astratti di luce ciano e ambra convergono al centro"}
+  ];
+  const image = document.getElementById("banner-image");
+  const caption = document.getElementById("banner-caption");
+  const count = document.getElementById("banner-count");
+  const favicon = document.getElementById("arena-favicon");
+  const toggle = document.getElementById("banner-toggle");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let index = 0, paused = reduced.matches, timer = null;
+  const path = slide => "assets/arena-" + slide.key + ".webp";
+  const preloaded = slides.slice(1).map(slide => {const img = new Image(); img.src = path(slide); return img;});
+  function show(next) {
+    index = (next + slides.length) % slides.length;
+    const slide = slides[index];
+    image.src = path(slide);
+    image.alt = slide.alt;
+    caption.textContent = slide.title;
+    count.textContent = (index + 1) + " / " + slides.length;
+    favicon.href = "assets/favicon-" + slide.key + ".svg";
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = null;
+    toggle.textContent = paused ? "▶" : "Ⅱ";
+    toggle.setAttribute("aria-label", paused ? "Avvia rotazione" : "Sospendi rotazione");
+    toggle.title = paused ? "Avvia rotazione" : "Sospendi rotazione";
+    if (!paused && !document.hidden) {
+      timer = setTimeout(() => {show(index + 1); schedule();}, 10000);
+    }
+  }
+  document.getElementById("banner-prev").addEventListener("click", () => {show(index - 1); schedule();});
+  document.getElementById("banner-next").addEventListener("click", () => {show(index + 1); schedule();});
+  toggle.addEventListener("click", () => {paused = !paused; schedule();});
+  document.addEventListener("visibilitychange", schedule);
+  reduced.addEventListener("change", e => {if(e.matches) {paused = true; schedule();}});
+  schedule();
+})();
+</script>
 
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
