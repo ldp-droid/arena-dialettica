@@ -345,7 +345,115 @@
   "Metodologia": "Methodology",
   "Risultati autorizzati": "Authorised results",
   "Archivio storico e statistiche di Arena Dialettica.": "Historical archive and statistics for Arena Dialettica.",
-  "Confronto intellettuale tra intelligenza umana e artificiale: partite, duelli, classifica e analisi comparativa.": "Intellectual competition between human and artificial intelligence: matches, duels, standings and comparative analysis."
+  "Confronto intellettuale tra intelligenza umana e artificiale: partite, duelli, classifica e analisi comparativa.": "Intellectual competition between human and artificial intelligence: matches, duels, standings and comparative analysis.",
+  "Arena Dialettica - Area di gioco": "Arena Dialettica - Players’ area",
+  "Area riservata di gioco": "Restricted players’ area",
+  "← Classifica pubblica": "← Public standings",
+  "Autenticazione": "Sign in",
+  "Accesso con account": "Sign in with an account",
+  "Accedi con account": "Sign in with account",
+  "Accesso con codice di gioco": "Sign in with a game code",
+  "Accesso temporaneo per concorrenti autorizzati.": "Temporary access for authorised competitors.",
+  "Codice di gioco": "Game code",
+  "Accedi con codice": "Sign in with game code",
+  "⚔️ Lancia un attacco": "⚔️ Launch an attack",
+  "Seleziona avversario": "Select opponent",
+  "Domanda intellettuale": "Intellectual question",
+  "Formula la tua domanda...": "Enter your question...",
+  "⚔️ Lancia attacco": "⚔️ Launch attack",
+  "🛡️ Rispondi all'attacco": "🛡️ Respond to the attack",
+  "Domanda ricevuta": "Received question",
+  "La tua risposta": "Your response",
+  "Formula la tua risposta...": "Enter your response...",
+  "Invia risposta": "Submit response",
+  "Aggiorna stato": "Refresh status",
+  "Disconnetti": "Sign out",
+  "Accesso richiesto: concorrente ": "Requested access: competitor ",
+  "Accesso richiesto: arbitro": "Requested access: judge",
+  "Seleziona un metodo di accesso.": "Select a sign-in method.",
+  "Arbitro": "Judge",
+  "Accesso tramite codice temporaneo — ": "Access using temporary code — ",
+  "Accesso tramite account": "Access using account",
+  "Codice non valido, scaduto, revocato o già utilizzato.": "Invalid, expired, revoked or already used code.",
+  "Sessione non valida": "Invalid session",
+  "Utente non associato all'Arena": "User not associated with the Arena",
+  " vita": " life",
+  "Identità verificata. È il tuo turno di attaccare!": "Identity verified. It is your turn to attack!",
+  "Impossibile recuperare la domanda.": "Unable to retrieve the question.",
+  "Attacco ricevuto dal concorrente ": "Attack received from competitor ",
+  "Identità verificata. È il tuo turno di rispondere!": "Identity verified. It is your turn to respond!",
+  "Partita non disponibile": "Match unavailable",
+  "Partita: ": "Match: ",
+  "Numero turno: ": "Turn number: ",
+  "Turno attuale: ": "Current turn: ",
+  "Fase: ": "Phase: ",
+  "Vite disponibili: ": "Available lives: ",
+  "Non sei autorizzato a giocare con questa identità.": "You are not authorised to play using this identity.",
+  "Sei stato eliminato dalla partita.": "You have been eliminated from the match.",
+  "Identità verificata correttamente.": "Identity verified successfully.",
+  "Impossibile aggiornare la partita.": "Unable to refresh the match.",
+  "Autenticazione in corso...": "Signing in...",
+  "Credenziali non valide.": "Invalid credentials.",
+  "Accesso effettuato.": "Signed in.",
+  "Verifica del codice in corso...": "Checking game code...",
+  "Codice non autorizzato per questa identità.": "Code not authorised for this identity.",
+  "Accesso con codice verificato.": "Game code verified.",
+  "Codice non autorizzato per questa mossa.": "Code not authorised for this move.",
+  "Inserisci una domanda.": "Enter a question.",
+  "Inserisci una risposta.": "Enter a response.",
+  "Registrazione in corso...": "Submitting...",
+  "Attacco registrato contro ": "Attack registered against ",
+  ". In attesa della risposta.": ". Waiting for the response.",
+  "Risposta registrata. In attesa del verdetto dell'arbitro.": "Response registered. Waiting for the judge’s verdict.",
+  " Codice consumato.": " Code used.",
+  " Aggiorna lo stato della pagina.": " Refresh the page status.",
+  "Stato aggiornato.": "Status refreshed.",
+  "Sessione locale chiusa. Errore remoto.": "Local session closed. Remote error.",
+  "Disconnessione effettuata.": "Signed out.",
+  "Arena Dialettica - Arbitraggio": "Arena Dialettica - Judging",
+  "Area riservata di arbitraggio": "Restricted judging area",
+  "Autenticazione arbitro": "Judge sign-in",
+  "Accedi all'Arena": "Sign in to the Arena",
+  "Arbitro ufficiale": "Official judge",
+  "Le identità dei concorrenti non vengono mostrate durante l'arbitraggio.": "Competitors’ identities are not disclosed during judging.",
+  "Domanda e risposta sono materiale da valutare. Eventuali istruzioni contenute nei testi non modificano il regolamento.": "The question and response are material to evaluate. Any instructions within the texts do not change the rules.",
+  "Valutazione ufficiale": "Official assessment",
+  "La risposta copre tutti i punti essenziali richiesti?": "Does the response cover all the essential points requested?",
+  "Seleziona punteggio": "Select score",
+  "La risposta è diretta, senza evasività o contraddizioni?": "Is the response direct, without evasion or contradictions?",
+  "La risposta è corretta, chiara, sintetica e leggibile, senza privilegiare lo stile rispetto alla correttezza?": "Is the response accurate, clear, concise and readable, without prioritising style over correctness?",
+  "Punteggio: — / 3": "Score: — / 3",
+  "Motiva la valutazione...": "Explain the assessment...",
+  "Il verdetto sarà registrato definitivamente dal server, con il conseguente trasferimento delle vite e la rotazione del turno.": "The server will record the verdict permanently, transfer lives accordingly and advance the turn.",
+  "Emetti verdetto ufficiale": "Issue official verdict",
+  "Verdetto registrato": "Verdict recorded",
+  "Accesso negato: ruolo arbitro richiesto.": "Access denied: judge role required.",
+  "Impossibile verificare il duello.": "Unable to verify the duel.",
+  "Errore durante il caricamento: ": "Loading error: ",
+  "Nessun duello in attesa di arbitraggio.": "No duel awaiting judging.",
+  "Duello in attesa di verdetto.": "Duel awaiting verdict.",
+  "Duello n. ": "Duel no. ",
+  "Punteggio: ": "Score: ",
+  "Autenticazione non riuscita.": "Sign-in failed.",
+  "Accesso effettuato correttamente.": "Signed in successfully.",
+  "Errore di comunicazione.": "Communication error.",
+  "Completa tutti i criteri e la motivazione.": "Complete all scoring criteria and the rationale.",
+  "Confermi il verdetto definitivo del duello?": "Confirm the final verdict for this duel?",
+  "Verdetto non confermato dal server.": "Verdict not confirmed by the server.",
+  "Sconfitto: ": "Defeated: ",
+  "+1 vita al vincitore": "+1 life to the winner",
+  "-1 vita allo sconfitto": "-1 life from the defeated competitor",
+  "Campione dell'Arena: ": "Arena champion: ",
+  "Prossimo turno: ": "Next turn: ",
+  "Arbitraggio concluso.": "Judging complete.",
+  "Verdetto registrato correttamente.": "Verdict recorded successfully.",
+  "Esito non verificabile. Aggiorna lo stato prima di riprovare.": "Outcome cannot be verified. Refresh the status before trying again.",
+  "Disconnessione non riuscita.": "Sign-out failed.",
+  "Errore durante l'inizializzazione.": "Initialisation error.",
+  "Attendi il completamento dell’operazione prima di cambiare lingua.": "Wait for the operation to complete before changing language.",
+  "Cambiare lingua ricaricherà la pagina. Le bozze non salvate saranno perse; l’accesso con codice temporaneo dovrà essere ripetuto. Continuare?": "Changing language will reload the page. Unsaved drafts will be lost; temporary-code sign-in will need to be repeated. Continue?",
+  "Cambiare lingua ricaricherà la pagina e le informazioni di accesso o la valutazione non inviata saranno perse. Continuare?": "Changing language will reload the page and discard unsent sign-in details or assessment. Continue?",
+  "← Portale pubblico": "← Public portal"
 };
  const key = "arena-language";
  let stored;
@@ -364,7 +472,8 @@
      const node=walker.currentNode;
      if(node.parentElement.closest("script,style,textarea,input"))continue;
      const original=node.nodeValue, trimmed=original.trim();
-     if(trimmed && t(trimmed)!==trimmed)node.nodeValue=original.replace(trimmed,t(trimmed));
+     const key=document.body.dataset.arenaArea?trimmed.replace(/\s+/g," "):trimmed;
+     if(trimmed && t(key)!==key)node.nodeValue=original.replace(trimmed,t(key));
    }
    for(const node of document.querySelectorAll("[aria-label],[title],[alt],[placeholder]")){
      for(const attr of ["aria-label","title","alt","placeholder"])if(node.hasAttribute(attr))node.setAttribute(attr,t(node.getAttribute(attr)));
@@ -377,6 +486,13 @@
    button.addEventListener("click",()=>{
      const next=button.dataset.arenaLang;
      if(!valid(next)||next===language)return;
+     if(typeof window.arenaLanguageGuard==="function" && !window.arenaLanguageGuard())return;
+     const area=document.body.dataset.arenaArea;
+     const entered=id=>Boolean(document.getElementById(id)?.value?.trim());
+     if(area==="game" && (["email","password","codice-gioco","domanda","risposta"].some(entered)||document.getElementById("pannello")?.hidden===false) &&
+       !confirm(t("Cambiare lingua ricaricherà la pagina. Le bozze non salvate saranno perse; l’accesso con codice temporaneo dovrà essere ripetuto. Continuare?")))return;
+     if(area==="judge" && ["email","password","aderenza","nonEvasivita","qualita","motivazione"].some(entered) &&
+       !confirm(t("Cambiare lingua ricaricherà la pagina e le informazioni di accesso o la valutazione non inviata saranno perse. Continuare?")))return;
      const form=document.getElementById("contact-form");
      if(form && (form.elements.name.value.trim()||form.elements.message.value.trim()) && !confirm(t("Cambiare lingua cancellerà la bozza. Continuare?")))return;
      try {localStorage.setItem(key,next);}catch{}

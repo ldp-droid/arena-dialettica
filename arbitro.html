@@ -6,6 +6,7 @@
       content="width=device-width, initial-scale=1">
 
 <title>Arena Dialettica - Arbitraggio</title>
+<meta name="robots" content="noindex, nofollow">
 
 <style>
 * {
@@ -55,22 +56,6 @@ input, textarea, select {
 textarea {
     min-height: 140px;
     resize: vertical;
-}
-
-.contatore-caratteri {
-    margin: 8px 0 16px;
-    color: #aab8ca;
-    font-size: 13px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-
-.contatore-caratteri.vicino-limite {
-    color: #fbbf24;
-}
-
-.contatore-caratteri.limite-raggiunto {
-    color: #f87171;
 }
 
 button {
@@ -141,14 +126,25 @@ button:disabled {
 [hidden] {
     display: none !important;
 }
+
+.area-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.area-heading h1 {margin-bottom:8px}
+.language-switch {display:flex;gap:6px;align-items:center;margin-top:12px}
+.language-switch button {width:auto;margin:0;padding:8px 12px;border:1px solid #465066;border-radius:6px;background:#1d293b;color:#aab8ca;font-size:13px;font-weight:bold}
+.language-switch button[aria-pressed="true"] {background:#66d9ef;color:#101827;border-color:#66d9ef}
+.language-switch button:focus-visible {outline:2px solid #66d9ef;outline-offset:3px}
 </style>
 </head>
 
-<body>
+<body data-arena-area="judge">
 <main>
 
-<h1>ARENA DIALETTICA</h1>
+<div class="area-heading"><h1>ARENA DIALETTICA</h1><div class="language-switch" role="group" aria-label="Lingua">
+    <button type="button" lang="it" data-arena-lang="it" aria-label="Italiano" aria-pressed="false">IT</button>
+    <button type="button" lang="en" data-arena-lang="en" aria-label="English" aria-pressed="false">EN</button>
+</div></div>
 <p>Area riservata di arbitraggio</p>
+<a href="index.html" style="color:#66d9ef">← Portale pubblico</a>
 
 <section id="login">
 
@@ -292,12 +288,7 @@ button:disabled {
             <textarea id="motivazione"
                       maxlength="10000"
                       placeholder="Motiva la valutazione..."
-                      aria-describedby="contatore-motivazione"
                       required></textarea>
-
-            <p id="contatore-motivazione" class="contatore-caratteri">
-                0 / 10.000 caratteri · 10.000 disponibili
-            </p>
 
             <p class="nota">
                 Il verdetto sarà registrato
@@ -340,10 +331,13 @@ button:disabled {
 
 </main>
 
+<script src="assets/i18n.js"></script>
 <script type="module">
 
 import { createClient } from
 "https://esm.sh/@supabase/supabase-js@2";
+
+const t = window.ArenaI18n?.t ?? (value => value);
 
 const supabase = createClient(
     "https://pyyskwryloxfewzroslh.supabase.co",
@@ -359,33 +353,16 @@ const supabase = createClient(
 
 const $ = id => document.getElementById(id);
 
-const formatoCaratteri = new Intl.NumberFormat("it-IT");
-
-function aggiornaContatoreMotivazione() {
-    const campo = $("motivazione");
-    const contatore = $("contatore-motivazione");
-    const limite = campo.maxLength;
-    const usati = campo.value.length;
-    const disponibili = Math.max(0, limite - usati);
-
-    contatore.textContent =
-        formatoCaratteri.format(usati) + " / " +
-        formatoCaratteri.format(limite) + " caratteri · " +
-        formatoCaratteri.format(disponibili) + " disponibili";
-
-    contatore.classList.toggle(
-        "vicino-limite", usati >= limite * 0.9 && usati < limite
-    );
-    contatore.classList.toggle(
-        "limite-raggiunto", usati >= limite
-    );
-}
-
-$("motivazione").addEventListener("input", aggiornaContatoreMotivazione);
-aggiornaContatoreMotivazione();
-
 let duelloAttuale = null;
 let occupato = false;
+
+window.arenaLanguageGuard = () => {
+    if (occupato) {
+        alert(t("Attendi il completamento dell’operazione prima di cambiare lingua."));
+        return false;
+    }
+    return true;
+};
 
 function messaggio(testo, errore = false) {
     $("messaggio").textContent = testo;
@@ -407,7 +384,6 @@ function mostraLogin() {
     $("areaDuello").hidden = true;
     $("risultato").hidden = true;
     $("formVerdetto").reset();
-    aggiornaContatoreMotivazione();
     $("domanda").textContent = "";
     $("risposta").textContent = "";
     $("dettaglioRisultato").textContent = "";
@@ -443,7 +419,7 @@ async function verificaIdentita() {
         mostraLogin();
 
         messaggio(
-            "Accesso negato: ruolo arbitro richiesto.",
+            t("Accesso negato: ruolo arbitro richiesto."),
             true
         );
 
@@ -465,10 +441,10 @@ async function caricaDuello() {
         duelloAttuale = null;
         $("areaDuello").hidden = true;
         $("statoDuello").textContent =
-            "Impossibile verificare il duello.";
+            t("Impossibile verificare il duello.");
 
         messaggio(
-            "Errore durante il caricamento: " +
+            t("Errore durante il caricamento: ") +
             error.message,
             true
         );
@@ -480,7 +456,7 @@ async function caricaDuello() {
         duelloAttuale = null;
         $("areaDuello").hidden = true;
         $("statoDuello").textContent =
-            "Nessun duello in attesa di arbitraggio.";
+            t("Nessun duello in attesa di arbitraggio.");
 
         return;
     }
@@ -490,17 +466,16 @@ async function caricaDuello() {
         duelloAttuale.numero_turno !== data.numero_turno
     ) {
         $("formVerdetto").reset();
-        aggiornaContatoreMotivazione();
         calcolaPunteggio();
     }
 
     duelloAttuale = data;
 
     $("statoDuello").textContent =
-        "Duello in attesa di verdetto.";
+        t("Duello in attesa di verdetto.");
 
     $("titoloDuello").textContent =
-        "Duello n. " + data.numero_turno;
+        t("Duello n. ") + data.numero_turno;
 
     $("domanda").textContent = data.domanda;
     $("risposta").textContent = data.risposta;
@@ -519,7 +494,7 @@ function calcolaPunteggio() {
 
     if (valori.some(v => v === "")) {
         $("punteggio").textContent =
-            "Punteggio: — / 3";
+            t("Punteggio: — / 3");
         return;
     }
 
@@ -529,7 +504,7 @@ function calcolaPunteggio() {
     );
 
     $("punteggio").textContent =
-        "Punteggio: " + totale + " / 3";
+        t("Punteggio: ") + totale + " / 3";
 }
 
 $("formLogin").addEventListener(
@@ -554,7 +529,7 @@ $("formLogin").addEventListener(
 
             if (error) {
                 messaggio(
-                    "Autenticazione non riuscita.",
+                    t("Autenticazione non riuscita."),
                     true
                 );
                 return;
@@ -562,7 +537,7 @@ $("formLogin").addEventListener(
 
             if (await verificaIdentita()) {
                 messaggio(
-                    "Accesso effettuato correttamente."
+                    t("Accesso effettuato correttamente.")
                 );
 
                 await caricaDuello();
@@ -571,7 +546,7 @@ $("formLogin").addEventListener(
         } catch (error) {
 
             messaggio(
-                "Errore di comunicazione.",
+                t("Errore di comunicazione."),
                 true
             );
 
@@ -605,17 +580,6 @@ $("formVerdetto").addEventListener(
         const motivazione =
             $("motivazione").value.trim();
 
-        if ($("motivazione").value.length > $("motivazione").maxLength) {
-            messaggio(
-                "Limite superato: massimo " +
-                formatoCaratteri.format($("motivazione").maxLength) +
-                " caratteri.",
-                true
-            );
-            aggiornaContatoreMotivazione();
-            return;
-        }
-
         const valori = [
             $("aderenza").value,
             $("nonEvasivita").value,
@@ -627,14 +591,14 @@ $("formVerdetto").addEventListener(
             valori.some(v => !["0", "1"].includes(v))
         ) {
             messaggio(
-                "Completa tutti i criteri e la motivazione.",
+                t("Completa tutti i criteri e la motivazione."),
                 true
             );
             return;
         }
 
         if (!confirm(
-            "Confermi il verdetto definitivo del duello?"
+            t("Confermi il verdetto definitivo del duello?")
         )) return;
 
         bloccaOperazioni(true);
@@ -667,7 +631,7 @@ $("formVerdetto").addEventListener(
                 messaggio(
                     error?.message ||
                     data?.messaggio ||
-                    "Verdetto non confermato dal server.",
+                    t("Verdetto non confermato dal server."),
                     true
                 );
 
@@ -675,21 +639,21 @@ $("formVerdetto").addEventListener(
             }
 
             const righe = [
-                "Vincitore: " + data.vincitore,
-                "Sconfitto: " + data.sconfitto,
-                "Punteggio: " + data.punteggio + "/3",
-                "+1 vita al vincitore",
-                "-1 vita allo sconfitto"
+                t("Vincitore: ") + data.vincitore,
+                t("Sconfitto: ") + data.sconfitto,
+                t("Punteggio: ") + data.punteggio + "/3",
+                t("+1 vita al vincitore"),
+                t("-1 vita allo sconfitto")
             ];
 
             if (data.campione) {
                 righe.push(
-                    "Campione dell'Arena: " +
+                    t("Campione dell'Arena: ") +
                     data.campione
                 );
             } else {
                 righe.push(
-                    "Prossimo turno: " +
+                    t("Prossimo turno: ") +
                     data.prossimo_turno
                 );
             }
@@ -699,22 +663,20 @@ $("formVerdetto").addEventListener(
 
             $("areaDuello").hidden = true;
             $("formVerdetto").reset();
-            aggiornaContatoreMotivazione();
             $("risultato").hidden = false;
             $("statoDuello").textContent =
-                "Arbitraggio concluso.";
+                t("Arbitraggio concluso.");
 
             duelloAttuale = null;
 
             messaggio(
-                "Verdetto registrato correttamente."
+                t("Verdetto registrato correttamente.")
             );
 
         } catch (error) {
 
             messaggio(
-                "Esito non verificabile. Aggiorna lo stato " +
-                "prima di riprovare.",
+                t("Esito non verificabile. Aggiorna lo stato prima di riprovare."),
                 true
             );
 
@@ -764,7 +726,7 @@ $("btnLogout").addEventListener(
 
             if (error) {
                 messaggio(
-                    "Disconnessione non riuscita.",
+                    t("Disconnessione non riuscita."),
                     true
                 );
                 return;
@@ -772,7 +734,7 @@ $("btnLogout").addEventListener(
 
             mostraLogin();
 
-            messaggio("Disconnessione effettuata.");
+            messaggio(t("Disconnessione effettuata."));
 
         } finally {
 
@@ -796,7 +758,7 @@ async function inizializza() {
         mostraLogin();
 
         messaggio(
-            "Errore durante l'inizializzazione.",
+            t("Errore durante l'inizializzazione."),
             true
         );
 

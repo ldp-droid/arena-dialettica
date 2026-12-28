@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 
 <title>Arena Dialettica - Area di gioco</title>
+<meta name="robots" content="noindex, nofollow">
 
 <style>
 
@@ -52,22 +53,6 @@ input, textarea, select {
 textarea {
     font-family: inherit;
     resize: vertical;
-}
-
-.contatore-caratteri {
-    margin: -8px 0 16px;
-    color: #94a3b8;
-    font-size: 13px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-
-.contatore-caratteri.vicino-limite {
-    color: #fbbf24;
-}
-
-.contatore-caratteri.limite-raggiunto {
-    color: #ff6b6b;
 }
 
 button {
@@ -154,15 +139,25 @@ hr {
 
 }
 
+
+.area-heading {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.area-heading h1 {margin-bottom:8px}
+.language-switch {display:flex;gap:6px;align-items:center;margin-top:12px}
+.language-switch button {width:auto;margin:0;padding:8px 12px;border:1px solid #465066;border-radius:6px;background:#1d293b;color:#aab8ca;font-size:13px;font-weight:bold}
+.language-switch button[aria-pressed="true"] {background:#66d9ef;color:#101827;border-color:#66d9ef}
+.language-switch button:focus-visible {outline:2px solid #66d9ef;outline-offset:3px}
 </style>
 
 </head>
 
-<body>
+<body data-arena-area="game">
 
 <main>
 
-    <h1>ARENA DIALETTICA</h1>
+    <div class="area-heading"><h1>ARENA DIALETTICA</h1><div class="language-switch" role="group" aria-label="Lingua">
+    <button type="button" lang="it" data-arena-lang="it" aria-label="Italiano" aria-pressed="false">IT</button>
+    <button type="button" lang="en" data-arena-lang="en" aria-label="English" aria-pressed="false">EN</button>
+</div></div>
     <p>Area riservata di gioco</p>
 
     <a href="index.html">← Classifica pubblica</a>
@@ -264,12 +259,7 @@ hr {
                       rows="6"
                       maxlength="20000"
                       placeholder="Formula la tua domanda..."
-                      aria-describedby="contatore-domanda"
                       required></textarea>
-
-            <p id="contatore-domanda" class="contatore-caratteri">
-                0 / 20.000 caratteri · 20.000 disponibili
-            </p>
 
             <button id="btn-attacco" type="submit">
                 ⚔️ Lancia attacco
@@ -301,12 +291,7 @@ hr {
                       rows="10"
                       maxlength="40000"
                       placeholder="Formula la tua risposta..."
-                      aria-describedby="contatore-risposta"
                       required></textarea>
-
-            <p id="contatore-risposta" class="contatore-caratteri">
-                0 / 40.000 caratteri · 40.000 disponibili
-            </p>
 
             <button id="btn-risposta" type="submit">
                 Invia risposta
@@ -328,6 +313,7 @@ hr {
 
 </main>
 
+<script src="assets/i18n.js"></script>
 <script type="module">
 
 import { createClient } from
@@ -335,6 +321,8 @@ import { createClient } from
 
 
 /* CONFIGURAZIONE SUPABASE */
+
+const t = window.ArenaI18n?.t ?? (value => value);
 
 const supabase = createClient(
 
@@ -356,42 +344,6 @@ const supabase = createClient(
 
 const el = id => document.getElementById(id);
 
-/* CONTATORI DEI CARATTERI */
-
-const formatoCaratteri = new Intl.NumberFormat("it-IT");
-
-function aggiornaContatore(id) {
-
-    const campo = el(id);
-    const contatore = el("contatore-" + id);
-    const limite = campo.maxLength;
-    const usati = campo.value.length;
-    const disponibili = Math.max(0, limite - usati);
-
-    contatore.textContent =
-        formatoCaratteri.format(usati) + " / " +
-        formatoCaratteri.format(limite) + " caratteri · " +
-        formatoCaratteri.format(disponibili) + " disponibili";
-
-    contatore.classList.toggle(
-        "vicino-limite", usati >= limite * 0.9 && usati < limite
-    );
-    contatore.classList.toggle(
-        "limite-raggiunto", usati >= limite
-    );
-}
-
-function aggiornaContatori() {
-    aggiornaContatore("domanda");
-    aggiornaContatore("risposta");
-}
-
-for (const id of ["domanda", "risposta"]) {
-    el(id).addEventListener("input", () => aggiornaContatore(id));
-}
-
-aggiornaContatori();
-
 const parametri = new URLSearchParams(location.search);
 
 const giocatoreRichiesto = parametri.get("player");
@@ -408,18 +360,26 @@ let turnoRisposta = null;
 let accessoInCorso = false;
 let invioInCorso = false;
 
+window.arenaLanguageGuard = () => {
+    if (accessoInCorso || invioInCorso) {
+        alert(t("Attendi il completamento dell’operazione prima di cambiare lingua."));
+        return false;
+    }
+    return true;
+};
+
 
 /* MESSAGGIO INIZIALE */
 
 el("accesso-richiesto").textContent =
 
     giocatoreRichiesto
-        ? "Accesso richiesto: concorrente " + giocatoreRichiesto
+        ? t("Accesso richiesto: concorrente ") + giocatoreRichiesto
 
         : ruoloRichiesto === "arbitro"
-            ? "Accesso richiesto: arbitro"
+            ? t("Accesso richiesto: arbitro")
 
-            : "Seleziona un metodo di accesso.";
+            : t("Seleziona un metodo di accesso.");
 
 
 /* MESSAGGI UTENTE */
@@ -499,7 +459,6 @@ function azzeraSessione() {
     el("codice-gioco").value = "";
     el("domanda").value = "";
     el("risposta").value = "";
-    aggiornaContatori();
 
 }
 
@@ -514,14 +473,14 @@ function mostraIdentita() {
     el("identita").textContent =
 
         identita.ruolo === "arbitro"
-            ? "Arbitro"
-            : "Concorrente " + identita.concorrente_id;
+            ? t("Arbitro")
+            : t("Concorrente ") + identita.concorrente_id;
 
     el("metodo-accesso").textContent =
 
         metodoAccesso === "codice"
-            ? "Accesso tramite codice temporaneo — " + azioneCodice
-            : "Accesso tramite account";
+            ? t("Accesso tramite codice temporaneo — ") + (azioneCodice === "attacco" ? t("Attacco") : azioneCodice === "risposta" ? t("Risposta") : azioneCodice)
+            : t("Accesso tramite account");
 
 }
 
@@ -543,7 +502,7 @@ async function verificaCodice(codice) {
     if (error || !data || data.stato !== "ok") {
 
         throw new Error(
-            "Codice non valido, scaduto, revocato o già utilizzato."
+            t("Codice non valido, scaduto, revocato o già utilizzato.")
         );
 
     }
@@ -563,7 +522,7 @@ async function caricaIdentitaAccount() {
 
     if (erroreUtente || !user) {
 
-        throw new Error("Sessione non valida");
+        throw new Error(t("Sessione non valida"));
 
     }
 
@@ -576,7 +535,7 @@ async function caricaIdentitaAccount() {
 
     if (error || !data) {
 
-        throw new Error("Utente non associato all'Arena");
+        throw new Error(t("Utente non associato all'Arena"));
 
     }
 
@@ -652,8 +611,8 @@ function configuraAttacco(data) {
             option.value = concorrente.id;
 
             option.textContent =
-                "Concorrente " + concorrente.id +
-                " - " + concorrente.vite + " vite";
+                t("Concorrente ") + concorrente.id +
+                " - " + concorrente.vite + t(Number(concorrente.vite) === 1 ? " vita" : " vite");
 
             select.appendChild(option);
 
@@ -675,7 +634,7 @@ function configuraAttacco(data) {
         invioInCorso || select.options.length === 0;
 
     el("autorizzazione").textContent =
-        "Identità verificata. È il tuo turno di attaccare!";
+        t("Identità verificata. È il tuo turno di attaccare!");
 
 }
 
@@ -736,7 +695,7 @@ async function configuraRisposta(data) {
     if (error) {
 
         messaggio(
-            "Impossibile recuperare la domanda.",
+            t("Impossibile recuperare la domanda."),
             "errore"
         );
 
@@ -749,12 +708,12 @@ async function configuraRisposta(data) {
     turnoRisposta = duello.numero_turno;
 
     el("attaccante-ricevuto").textContent =
-        "Attacco ricevuto dal concorrente " + duello.attaccante;
+        t("Attacco ricevuto dal concorrente ") + duello.attaccante;
 
     el("domanda-ricevuta").textContent = duello.domanda;
 
     el("autorizzazione").textContent =
-        "Identità verificata. È il tuo turno di rispondere!";
+        t("Identità verificata. È il tuo turno di rispondere!");
 
     el("form-risposta").hidden = false;
 
@@ -802,30 +761,30 @@ async function aggiornaStato() {
 
         if (!data || !data.partita || !identita) {
 
-            throw new Error("Partita non disponibile");
+            throw new Error(t("Partita non disponibile"));
 
         }
 
         const stati = {
 
-            in_pausa: "In pausa",
-            in_corso: "In corso",
-            terminata: "Terminata"
+            in_pausa: t("In pausa"),
+            in_corso: t("In corso"),
+            terminata: t("Terminata")
 
         };
 
         const fasi = {
 
-            attacco: "Attacco",
-            risposta: "Risposta",
-            arbitraggio: "Arbitraggio"
+            attacco: t("Attacco"),
+            risposta: t("Risposta"),
+            arbitraggio: t("Arbitraggio")
 
         };
 
         const partita = data.partita;
 
         el("stato-partita").textContent =
-            "Partita: " + (stati[partita.stato] ?? partita.stato);
+            t("Partita: ") + (stati[partita.stato] ?? partita.stato);
 
         el("stato-partita").className =
             partita.stato === "in_pausa"
@@ -833,16 +792,16 @@ async function aggiornaStato() {
                 : "successo";
 
         el("numero-turno").textContent =
-            "Numero turno: " + partita.numero_turno;
+            t("Numero turno: ") + partita.numero_turno;
 
         el("turno").textContent =
-            "Turno attuale: " + (partita.turno_attuale ?? "—");
+            t("Turno attuale: ") + (partita.turno_attuale ?? "—");
 
         el("fase").textContent =
-            "Fase: " + (
+            t("Fase: ") + (
                 partita.stato === "terminata"
 
-                    ? "Conclusa"
+                    ? t("Conclusa")
 
                     : (fasi[partita.fase] ?? partita.fase)
             );
@@ -856,7 +815,7 @@ async function aggiornaStato() {
         el("vite").textContent =
 
             concorrente
-                ? "Vite disponibili: " + concorrente.vite
+                ? t("Vite disponibili: ") + concorrente.vite
                 : "";
 
         const autorizzazione = el("autorizzazione");
@@ -864,7 +823,7 @@ async function aggiornaStato() {
         if (!percorsoAutorizzato()) {
 
             autorizzazione.textContent =
-                "Non sei autorizzato a giocare con questa identità.";
+                t("Non sei autorizzato a giocare con questa identità.");
 
             autorizzazione.className = "errore";
 
@@ -884,7 +843,7 @@ async function aggiornaStato() {
         ) {
 
             autorizzazione.textContent =
-                "Sei stato eliminato dalla partita.";
+                t("Sei stato eliminato dalla partita.");
 
             autorizzazione.className = "errore";
 
@@ -893,7 +852,7 @@ async function aggiornaStato() {
         }
 
         autorizzazione.textContent =
-            "Identità verificata correttamente.";
+            t("Identità verificata correttamente.");
 
         autorizzazione.className = "successo";
 
@@ -908,7 +867,7 @@ async function aggiornaStato() {
         nascondiModuli();
 
         messaggio(
-            "Impossibile aggiornare la partita.",
+            t("Impossibile aggiornare la partita."),
             "errore"
         );
 
@@ -932,7 +891,7 @@ el("form-login").addEventListener("submit", async event => {
     el("btn-login").disabled = true;
     el("btn-codice").disabled = true;
 
-    messaggio("Autenticazione in corso...");
+    messaggio(t("Autenticazione in corso..."));
 
     try {
 
@@ -945,7 +904,7 @@ el("form-login").addEventListener("submit", async event => {
 
         if (error) {
 
-            throw new Error("Credenziali non valide.");
+            throw new Error(t("Credenziali non valide."));
 
         }
 
@@ -953,7 +912,7 @@ el("form-login").addEventListener("submit", async event => {
 
         if (await caricaIdentitaAccount()) {
 
-            messaggio("Accesso effettuato.", "successo");
+            messaggio(t("Accesso effettuato."), "successo");
 
         }
 
@@ -990,7 +949,7 @@ el("form-codice").addEventListener("submit", async event => {
     el("btn-login").disabled = true;
     el("btn-codice").disabled = true;
 
-    messaggio("Verifica del codice in corso...");
+    messaggio(t("Verifica del codice in corso..."));
 
     try {
 
@@ -1008,7 +967,7 @@ el("form-codice").addEventListener("submit", async event => {
         if (!percorsoAutorizzato()) {
 
             throw new Error(
-                "Codice non autorizzato per questa identità."
+                t("Codice non autorizzato per questa identità.")
             );
 
         }
@@ -1025,7 +984,7 @@ el("form-codice").addEventListener("submit", async event => {
         if (await aggiornaStato()) {
 
             messaggio(
-                "Accesso con codice verificato.",
+                t("Accesso con codice verificato."),
                 "successo"
             );
 
@@ -1067,7 +1026,7 @@ async function inviaMossa(tipo) {
     if (conCodice && azioneCodice !== tipo) {
 
         messaggio(
-            "Codice non autorizzato per questa mossa.",
+            t("Codice non autorizzato per questa mossa."),
             "errore"
         );
 
@@ -1093,23 +1052,9 @@ async function inviaMossa(tipo) {
 
         argomenti.p_domanda = el("domanda").value.trim();
 
-        if (el("domanda").value.length > el("domanda").maxLength) {
-
-            messaggio(
-                "Limite superato: massimo " +
-                formatoCaratteri.format(el("domanda").maxLength) +
-                " caratteri.",
-                "errore"
-            );
-
-            aggiornaContatore("domanda");
-            return;
-
-        }
-
         if (!argomenti.p_domanda) {
 
-            messaggio("Inserisci una domanda.", "errore");
+            messaggio(t("Inserisci una domanda."), "errore");
 
             return;
 
@@ -1123,23 +1068,9 @@ async function inviaMossa(tipo) {
 
         argomenti.p_risposta = el("risposta").value.trim();
 
-        if (el("risposta").value.length > el("risposta").maxLength) {
-
-            messaggio(
-                "Limite superato: massimo " +
-                formatoCaratteri.format(el("risposta").maxLength) +
-                " caratteri.",
-                "errore"
-            );
-
-            aggiornaContatore("risposta");
-            return;
-
-        }
-
         if (!argomenti.p_risposta) {
 
-            messaggio("Inserisci una risposta.", "errore");
+            messaggio(t("Inserisci una risposta."), "errore");
 
             return;
 
@@ -1160,7 +1091,7 @@ async function inviaMossa(tipo) {
     el("aggiorna").disabled = true;
     el("logout").disabled = true;
 
-    messaggio("Registrazione in corso...");
+    messaggio(t("Registrazione in corso..."));
 
     try {
 
@@ -1178,14 +1109,13 @@ async function inviaMossa(tipo) {
 
             tipo === "attacco"
 
-                ? "Attacco registrato contro " + data.difensore +
-                  ". In attesa della risposta."
+                ? t("Attacco registrato contro ") + data.difensore +
+                  t(". In attesa della risposta.")
 
-                : "Risposta registrata. In attesa del verdetto dell'arbitro.";
+                : t("Risposta registrata. In attesa del verdetto dell'arbitro.");
 
         el("domanda").value = "";
         el("risposta").value = "";
-        aggiornaContatori();
 
         nascondiModuli();
 
@@ -1193,7 +1123,7 @@ async function inviaMossa(tipo) {
 
             azzeraSessione();
 
-            esito += " Codice consumato.";
+            esito += t(" Codice consumato.");
 
         } else {
 
@@ -1201,7 +1131,7 @@ async function inviaMossa(tipo) {
 
             if (!aggiornato) {
 
-                esito += " Aggiorna lo stato della pagina.";
+                esito += t(" Aggiorna lo stato della pagina.");
 
             }
 
@@ -1260,7 +1190,7 @@ el("aggiorna").addEventListener("click", async () => {
 
     if (await aggiornaStato()) {
 
-        messaggio("Stato aggiornato.", "successo");
+        messaggio(t("Stato aggiornato."), "successo");
 
     }
 
@@ -1290,8 +1220,8 @@ el("logout").addEventListener("click", async () => {
     messaggio(
 
         erroreLogout
-            ? "Sessione locale chiusa. Errore remoto."
-            : "Disconnessione effettuata.",
+            ? t("Sessione locale chiusa. Errore remoto.")
+            : t("Disconnessione effettuata."),
 
         erroreLogout ? "errore" : "successo"
 
