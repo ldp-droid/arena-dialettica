@@ -236,6 +236,8 @@ hr {
         <p id="numero-turno"></p>
         <p id="turno"></p>
         <p id="fase"></p>
+        <p id="regole-v15" class="secondario"></p>
+        <p id="tempo-v15" role="status" class="avviso"></p>
         <p id="vite"></p>
         <p id="autorizzazione"></p>
 
@@ -1253,6 +1255,28 @@ if (session) {
     }
 
 }
+
+let v15Scadenza=null,v15Offset=0,v15Contesto=null;
+async function leggiRegole15(){
+    if(!identita||el("pannello").hidden)return;
+    const {data:r,error}=await supabase.rpc("arena_stato_regole_v15");
+    if(error||!r){el("regole-v15").textContent=t("Regole 1.5: stato non verificato");v15Scadenza=null;v15Contesto=null;return;}
+    v15Contesto=r;v15Offset=Date.parse(r.ora_server)-Date.now();
+    v15Scadenza=r.stato==="in_corso"&&r.concorrente===identita.concorrente_id&&r.scadenza?Date.parse(r.scadenza):null;
+    el("regole-v15").textContent=t("Vite per vincere: 15 · Rapporto: 2:1 · Duelli validi: ")+r.duelli_validi+"/24";
+    if(r.stato==="terminata")el("regole-v15").textContent+=r.campione?" · "+t("Campione dell'Arena: ")+r.campione:" · "+t("Pareggio finale");
+    tempo15();
+}
+function tempo15(){
+    const e=el("tempo-v15");
+    if(!identita||!v15Contesto||v15Contesto.stato!=="in_corso"||v15Contesto.concorrente!==identita.concorrente_id){e.textContent="";return;}
+    if(v15Scadenza===null){e.textContent=t("Timer non ancora avviato dall’amministratore.");return;}
+    const secondi=Math.max(0,Math.ceil((v15Scadenza-Date.now()-v15Offset)/1000));
+    e.textContent=secondi?t("Tempo residuo: ")+Math.floor(secondi/60)+":"+String(secondi%60).padStart(2,"0"):t("Tempo scaduto. Verifica lo stato della partita.");
+}
+setInterval(tempo15,1000);
+leggiRegole15().catch(()=>{});
+setInterval(()=>{if(!document.hidden)leggiRegole15().catch(()=>{});},5000);
 
 </script>
 

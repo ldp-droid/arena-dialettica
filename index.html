@@ -160,6 +160,8 @@ footer .footer-links a{text-decoration:underline;text-underline-offset:3px}
 <div class="hero-status">
 <div class="status-row"><span id="stato-partita" class="badge">Caricamento…</span><span class="muted" id="fase-partita">—</span></div>
 <p class="turn-main" id="turno-attuale">—</p>
+<p class="turn-phase" id="obiettivi-v15">—</p>
+<p class="turn-phase" id="scadenza-v15"></p>
 <p class="turn-phase" id="turno-descrizione">In attesa dei dati della partita.</p>
 <div class="hero-numbers">
 <div><strong id="numero-turno">—</strong><span>Turno</span></div>
@@ -201,7 +203,7 @@ footer .footer-links a{text-decoration:underline;text-underline-offset:3px}
 <section class="panel" id="penalita"><h2>Penalità temporali</h2><div id="penalita-lista"><p class="empty">Caricamento…</p></div></section>
 </div>
 <section class="panel rules">
-<div><h2>Regolamento ufficiale</h2><p class="muted">Versione 1.4 · 28 dicembre 2026</p></div>
+<div><h2>Regolamento ufficiale</h2><p class="muted">Versione 1.5 · 29 dicembre 2026</p></div>
 <a class="action primary" href="regolamento.html">Consulta il regolamento →</a>
 </section>
 </main>
@@ -329,7 +331,7 @@ function latest(rows){
     write("ultimo-data",d?date(d.data_duello):"");
     if(!d){box.append(el("p",t("Nessun duello concluso."),"empty"));return;}
     const v=el("h3",alias(d.attaccante)+" ","versus");v.append(el("span","vs","vs"),document.createTextNode(" "+alias(d.difensore)));box.append(v);
-    box.append(el("p",t("Vincitore: ")+alias(d.vincitore)+" · "+(d.punteggio??"—")+"/3","winner"),el("p",t("Turno ")+d.numero_turno,"muted"),punteggi(d));
+    box.append(el("p",d.vincitore?t("Vincitore: ")+alias(d.vincitore)+" · "+(d.punteggio??"—")+"/3":t("Duello annullato"),"winner"),el("p",t("Turno ")+d.numero_turno,"muted"),punteggi(d));
     const b=el("button",t("Leggi domanda, risposta e verdetto →"),"action");b.type="button";b.addEventListener("click",async()=>{await goPage(0);const first=$("duelli").querySelector("details");if(first){first.open=true;first.scrollIntoView({block:"start"});}});box.append(b);
 }
 async function getDetail(id){
@@ -351,7 +353,7 @@ function archive(rows){
     if(!rows.length)container.append(el("p",t("Nessun duello registrato."),"empty"));
     for(const d of rows){
         const det=el("details"),sum=el("summary"),left=el("span",undefined,"summary-main");
-        left.append(el("span",t("Turno ")+d.numero_turno,"summary-round"),el("strong",alias(d.attaccante)+" vs "+alias(d.difensore)),el("span",t("Vince ")+alias(d.vincitore)+" · "+(d.punteggio??"—")+"/3","score"));
+        left.append(el("span",t("Turno ")+d.numero_turno,"summary-round"),el("strong",alias(d.attaccante)+" vs "+alias(d.difensore)),el("span",d.vincitore?t("Vince ")+alias(d.vincitore)+" · "+(d.punteggio??"—")+"/3":t("Duello annullato"),"score"));
         sum.append(left,el("span",date(d.data_duello),"muted"));
         const body=el("div",undefined,"archive-body");body.append(el("p",t("Apri il duello per leggere i testi."),"muted"));det.append(sum,body);container.append(det);
         let loaded=false,loading=false;
@@ -412,6 +414,7 @@ async function direct(force){
     core(p.data,c.data,total);latest(latestRows);
     if(page===0)archive(latestRows);else if(cambiato||force)await goPage(page);else pagination();
     await events(force);
+    await regole15();
 }
 async function legacy(){
     const {data,error}=await supabase.rpc("arena_stato_pubblico");
@@ -420,6 +423,20 @@ async function legacy(){
     page=Math.min(page,Math.max(0,Math.ceil(legacyRows.length/PAGE)-1));latestRows=legacyRows.slice(0,PAGE);
     core(data.partita,data.concorrenti,total);latest(latestRows);archive(legacyRows.slice(page*PAGE,(page+1)*PAGE));
     renderEvents("diplomazia-lista",data.diplomazia??[],"diplomazia");renderEvents("penalita-lista",data.penalita??[],"penalita");
+    await regole15();
+}
+async function regole15(){
+    try {
+        const {data:r,error}=await supabase.rpc("arena_stato_regole_v15");
+        if(error||!r||r.versione!=="1.5")throw new Error();
+        write("obiettivi-v15",t("Vite per vincere: 15 · Rapporto: 2:1 · Duelli validi: ")+r.duelli_validi+"/24");
+        write("scadenza-v15",r.scadenza?t("Scadenza mossa: ")+date(r.scadenza):"");
+        if(r.stato==="terminata"){
+            write("turno-attuale",r.campione?t("Vince ")+alias(r.campione):t("Pareggio finale"));
+            const motivi={eliminazione:t("Eliminazione"),supremazia_assoluta:t("Supremazia assoluta"),supremazia_relativa:t("Supremazia relativa"),limite_duelli:t("Limite di duelli"),pareggio_limite:t("Pareggio al limite di duelli")};
+            write("turno-descrizione",motivi[r.motivo_fine]??t("La competizione è terminata."));
+        }
+    }catch{write("obiettivi-v15",t("Regole 1.5: stato non verificato"));write("scadenza-v15","");}
 }
 function schedule(){clearTimeout(timer);if(!document.hidden)timer=setTimeout(()=>refresh(false),mode==="legacy"?60000:15000);}
 async function refresh(force=false){

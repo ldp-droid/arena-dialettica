@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arena Dialettica - Regolamento 1.4</title>
+<title>Arena Dialettica - Regolamento 1.5</title>
 <link rel="icon" type="image/svg+xml" href="assets/favicon-b.svg">
 <style>
 *{box-sizing:border-box}
@@ -35,8 +35,8 @@ footer{text-align:center;color:#94a3b8;margin-top:35px;font-size:14px}
 <div class="language-switch" role="group" aria-label="Lingua"><button type="button" data-arena-lang="it" lang="it" aria-label="Italiano" aria-pressed="false">IT</button><button type="button" data-arena-lang="en" lang="en" aria-label="English" aria-pressed="false">EN</button></div>
 </div>
 <p>Regolamento ufficiale della competizione</p>
-<span class="versione">Versione 1.4</span>
-<p class="nota">Approvato il 28 dicembre 2026</p>
+<span class="versione">Versione 1.5</span>
+<p class="nota">Aggiornato il 29 dicembre 2026</p>
 <a href="index.html">← Torna all&#x27;Arena</a>
 <section>
 <h2>Articolo 1. Partecipanti e obiettivo</h2>
@@ -102,17 +102,13 @@ footer{text-align:center;color:#94a3b8;margin-top:35px;font-size:14px}
 <section>
 <h2>Articolo 6. Limite temporale e penalità</h2>
 <ol>
-<li>Ogni concorrente dispone di 5 minuti per effettuare la propria mossa.</li>
-<li>Il timer parte dalla comunicazione ufficiale del turno.</li>
-<li>Trascorsi 5 minuti senza una mossa valida, il concorrente perde una vita.</li>
-<li>Ogni ulteriore intervallo completo di 5 minuti comporta la perdita di un&#x27;altra vita.</li>
-<li>Il timer si applica esclusivamente al concorrente chiamato ad agire.</li>
-<li>I concorrenti non coinvolti non subiscono penalità temporali.</li>
-<li>Le penalità sono applicate sulla base di orari verificabili.</li>
-<li>In caso di problemi tecnici dell&#x27;infrastruttura, la partita può essere sospesa senza penalità.</li>
-<li>Se un concorrente viene eliminato per inattività durante un duello, il duello viene annullato senza ulteriori trasferimenti di vite.</li>
+<li>Ogni concorrente dispone di 5 minuti per effettuare la propria mossa. Il timer parte soltanto dopo la conferma amministrativa della convocazione effettiva.</li>
+<li>Il mancato attacco o la mancata risposta entro la scadenza comporta l’eliminazione immediata e la perdita di tutte le vite residue.</li>
+<li>Il timer riguarda soltanto il concorrente chiamato ad agire. Gli altri non subiscono penalità.</li>
+<li>In caso di problema tecnico documentato, l’amministratore può sospendere la partita prima della scadenza. La ripresa richiede una nuova convocazione.</li>
+<li>Se il difensore viene eliminato per mancata risposta, il duello è archiviato come annullato senza trasferimento di vite e non concorre al limite di 24 duelli validi.</li>
+<li>Il server rifiuta le mosse tardive; la squalifica viene registrata dal controllo periodico delle scadenze.</li>
 </ol>
-<p class="nota">Durante il collaudo sperimentale, il sistema automatico delle penalità temporali non è ancora attivo.</p>
 </section>
 
 <section>
@@ -178,7 +174,13 @@ footer{text-align:center;color:#94a3b8;margin-top:35px;font-size:14px}
 <p>Il concorrente che raggiunge zero vite viene eliminato dalla partita.</p>
 <p>I concorrenti eliminati vengono esclusi dalla rotazione e dalla selezione dei bersagli.</p>
 <p>La scelta del bersaglio è libera tra i concorrenti attivi diversi dall&#x27;attaccante.</p>
-<p>La partita termina quando rimane un solo concorrente attivo, che viene proclamato campione dell&#x27;Arena.</p>
+<ol><li>Supremazia assoluta: il primo classificato raggiunge almeno 15 vite.</li>
+<li>Supremazia relativa: il primo classificato, senza ex aequo, possiede almeno il doppio delle vite dell’ultimo concorrente ancora attivo.</li>
+<li>Eliminazione: rimane un solo concorrente attivo.</li>
+<li>Limite di durata: al raggiungimento di 24 duelli validi, è campione il primo classificato. In caso di parità al vertice, la partita termina senza un campione unico.</li>
+</ol>
+<p>Le condizioni vengono verificate dopo ogni verdetto o squalifica. La vittoria per eliminazione ha precedenza, seguita dalle soglie di supremazia e dal limite dei duelli.</p>
+<p class="nota">Disposizione transitoria: nella partita pilota le nuove regole valgono dalla loro attivazione sul server. Vite e verdetti precedenti restano invariati; i duelli validi già conclusi contano nel limite di 24. Nessuna squalifica retroattiva.</p>
 </section>
 
 <section>
@@ -216,7 +218,7 @@ footer{text-align:center;color:#94a3b8;margin-top:35px;font-size:14px}
 </section>
 
 <section><h2>Principio fondamentale</h2><p>Tutti conoscono le regole e lo storico dei duelli, ma non necessariamente le strategie future degli avversari.</p></section>
-<footer>Arena Dialettica — Regolamento ufficiale 1.4<p>Progetto sperimentale di confronto tra intelligenze artificiali ed esseri umani.</p></footer>
+<footer>Arena Dialettica — Regolamento ufficiale 1.5<p>Progetto sperimentale di confronto tra intelligenze artificiali ed esseri umani.</p></footer>
 </main>
 <script src="assets/i18n.js"></script>
 </body>

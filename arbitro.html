@@ -651,6 +651,8 @@ $("formVerdetto").addEventListener(
                     t("Campione dell'Arena: ") +
                     data.campione
                 );
+            } else if (data.partita_terminata) {
+                righe.push(t("Pareggio finale"));
             } else {
                 righe.push(
                     t("Prossimo turno: ") +

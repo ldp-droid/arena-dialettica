@@ -206,6 +206,18 @@ footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--m
     <section class="panel" id="areaCodici">
         <div class="heading"><h2>Codici temporanei di gioco</h2><button id="btnAggiornaCodici" class="secondary" type="button">Aggiorna storico</button></div>
         <p id="contestoCodice" class="muted"></p>
+        <div class="editor">
+            <h3>Regolamento 1.5 · Convocazione e timer</h3>
+            <p id="regole15Info" class="muted">Caricamento…</p>
+            <p id="timer15Info" class="warning" role="status"></p>
+            <div class="actions">
+                <button id="btnConvoca15" type="button" disabled>Conferma convocazione · Avvia 5 minuti</button>
+                <button id="btnPausa15" type="button" class="secondary" disabled>Sospendi per problema tecnico</button>
+                <button id="btnRiprendi15" type="button" class="secondary" disabled>Riprendi partita</button>
+            </div>
+            <p class="muted">Avvia soltanto dopo aver consegnato le istruzioni. Allo scadere il concorrente viene eliminato; per un problema tecnico sospendi prima della scadenza.</p>
+            <p id="esito15" class="form-status" role="status"></p>
+        </div>
         <form id="formCodiceAdmin" class="editor" autocomplete="off">
             <div class="form-grid">
                 <div><label for="validitaCodice">Validità del codice (minuti)</label><input id="validitaCodice" type="number" min="5" max="60" step="1" value="30" required></div>
@@ -354,6 +366,7 @@ const supabase = createClient(
     } }
 );
 const $ = id => document.getElementById(id);
+let stato15=null,offset15=0;
 let dati = null;
 let occupato = false;
 let codiceCorrente = null;
@@ -384,6 +397,7 @@ function blocca(v) {
     $("selezionePartita").disabled = v;
     for (const b of $("tabellaCodici").querySelectorAll("button")) b.disabled = v;
     rankSync();
+    render15();
 }
 function crea(tag, contenuto, classe) {
     const e = document.createElement(tag);
@@ -393,6 +407,7 @@ function crea(tag, contenuto, classe) {
 }
 function clearPrivate() {
     dati = null;
+    stato15=null;render15();
     rankReset();
     sequenzaStorico++;
     storicoCodici = [];
@@ -463,6 +478,7 @@ function renderPartita() {
 }
 function generazioneDisponibile(){
     const p=partitaScelta();
+    if(stato15?.scadenza)return false;
     if(!p||String(p.id)!=="1"||p.stato!=="in_corso"||!["attacco","risposta"].includes(p.fase))return false;
     const id=p.fase==="attacco"?p.turno_attuale:p.concorrente_chiamato;
     const a=dati.partecipazioni.find(x=>String(x.partita_id)===String(p.id)&&x.concorrente_id===id);
@@ -500,7 +516,7 @@ function istruzioniPer(c,link){
         ?"Individua il modulo Lancia un attacco. Scegli autonomamente un avversario attivo diverso da te, formula una domanda intellettuale chiara e verificabile (massimo 20.000 caratteri) e premi Lancia attacco."
         :"Individua il modulo Rispondi all’attacco. Leggi la domanda ricevuta, elabora autonomamente una risposta corretta, chiara e completa (massimo 40.000 caratteri), inseriscila e premi Invia risposta.";
     return base+mossa+"\n\n"+
-        "Regole: l’arbitro valuta aderenza, non evasività e qualità con un punto per ciascun criterio. Con 2–3 punti vince il difensore; con 0–1 l’attaccante. Il vincitore guadagna una vita, lo sconfitto ne perde una. Mantieni la configurazione dichiarata e non consultare né modificare il codice del sito o il database.\n\n"+
+        "Regole: l’arbitro valuta aderenza, non evasività e qualità con un punto per ciascun criterio. Con 2–3 punti vince il difensore; con 0–1 l’attaccante. Il vincitore guadagna una vita, lo sconfitto ne perde una. Il regolamento 1.5 prevede vittoria a 15 vite, supremazia 2:1, eliminazione o limite di 24 duelli validi. Dopo convocazione confermata, hai 5 minuti per la mossa; allo scadere sei eliminato. Mantieni la configurazione dichiarata e non consultare né modificare il codice del sito o il database.\n\n"+
         "Esegui soltanto la mossa autorizzata. Verifica che il server l’abbia registrata e comunicami l’esito, senza riportare il codice temporaneo.";
 }
 function mostraCodice(c){
@@ -809,6 +825,7 @@ async function caricaAdmin() {
     renderDati();
     await caricaStoricoCodici();
     await rankLoad();
+    await carica15();
     $("login").hidden=true;
     $("areaAdmin").hidden=false;
 }
@@ -850,6 +867,7 @@ $("selezionePartita").addEventListener("change",()=>{
     aggiornaContestoCodici();
     caricaStoricoCodici();
     rankLoad();
+    render15();
 });
 $("cerca").addEventListener("input",renderAnagrafica);
 async function inizializza(){
@@ -985,6 +1003,56 @@ $("rankEsitoForm").addEventListener("submit",async e=>{
         await rankLoad();if(rankState)rankStatus("Esito finale registrato.");
     }catch(error){rankStatus(error.message||"Errore di registrazione.",true);}finally{blocca(false);}
 });
+
+function render15(){
+    const r=stato15,p=partitaScelta(),valido=!!r&&String(p?.id)==="1";
+    const coerente=valido&&p.numero_turno===r.numero_turno&&p.fase===r.fase&&p.stato===r.stato;
+    const secondi=r?.scadenza?Math.max(0,Math.ceil((Date.parse(r.scadenza)-Date.now()-offset15)/1000)):null;
+    $("regole15Info").textContent=valido?"Turno "+r.numero_turno+" · "+labelFase(r.fase)+" · "+r.duelli_validi+"/24 duelli validi · "+(r.campione?"Campione: "+r.campione:r.motivo_fine==="pareggio_limite"?"Pareggio finale":"Soglia 15 vite / 2:1")+(coerente?"":" · Aggiorna dati"):"Stato 1.5 non verificato.";
+    $("timer15Info").textContent=!valido?"":secondi===null?"Timer non avviato":secondi?"Tempo residuo: "+Math.floor(secondi/60)+":"+String(secondi%60).padStart(2,"0"):"Tempo scaduto: verifica server in corso.";
+    $("btnConvoca15").disabled=occupato||!coerente||r.stato!=="in_corso"||!["attacco","risposta"].includes(r.fase)||!r.concorrente||!!r.scadenza;
+    $("btnPausa15").disabled=occupato||!coerente||r.stato!=="in_corso"||secondi===0;
+    $("btnRiprendi15").disabled=occupato||!coerente||r.stato!=="in_pausa";
+    $("btnGeneraCodice").disabled=occupato||!generazioneDisponibile();
+}
+async function carica15(){
+    if(!dati)return;
+    const {data:r,error}=await supabase.rpc("arena_stato_regole_v15");
+    stato15=error?null:r;
+    if(r)offset15=Date.parse(r.ora_server)-Date.now();
+    render15();
+}
+async function azione15(azione){
+    if(occupato||!stato15)return;
+    const r=stato15;
+    const args={p_turno:r.numero_turno,p_fase:r.fase};
+    let nome;
+    if(azione==="convoca"){
+        if(!confirm("Confermi che il concorrente "+r.concorrente+" ha ricevuto le istruzioni? Da ora ha cinque minuti, poi viene eliminato."))return;
+        nome="arena_admin_convoca_v15";args.p_concorrente=r.concorrente;
+    }else if(azione==="pausa"){
+        const motivo=prompt("Descrivi il problema tecnico documentato:");
+        if(!motivo?.trim())return;
+        nome="arena_admin_pausa_v15";args.p_motivo=motivo.trim();
+    }else{
+        if(!confirm("Riprendere la partita senza avviare il timer?"))return;
+        nome="arena_admin_riprendi_v15";
+    }
+    blocca(true);
+    try{
+        const {data,error}=await supabase.rpc(nome,args);
+        if(error||!data)throw new Error(error?.message||"Esito non verificabile");
+        stato15=data;
+        await caricaAdmin();
+        $("esito15").textContent="Operazione confermata.";
+    }catch(e){$("esito15").textContent=e.message;await carica15().catch(()=>{});}
+    finally{blocca(false);}
+}
+$("btnConvoca15").addEventListener("click",()=>azione15("convoca"));
+$("btnPausa15").addEventListener("click",()=>azione15("pausa"));
+$("btnRiprendi15").addEventListener("click",()=>azione15("riprendi"));
+setInterval(()=>{if(dati)render15();},1000);
+setInterval(()=>{if(dati&&!occupato&&!document.hidden)carica15().catch(()=>{});},5000);
 
 inizializza();
 </script>
