@@ -299,6 +299,26 @@ footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--m
         <p id="rankContesto" class="muted"></p>
         <p class="muted">Prepara i profili anche durante il collaudo. Il pubblico vede esclusivamente i profili autorizzati di partite terminate. Le email, le note riservate e le fonti di verifica non vengono pubblicate.</p>
         <p id="rankStato" class="form-status" role="status"></p>
+        <div class="editor" id="rankBulkPanel">
+            <h3>Automazione ranking · 1.5.1</h3>
+            <p class="muted">I profili mancanti vengono preparati dall’anagrafica; quelli già salvati restano invariati. Il campione viene registrato dal motore a partita conclusa. Autorizzare prima della fine non rende visibili dati o identità durante la partita.</p>
+            <div class="actions">
+                <button type="button" class="secondary" id="rankBulkPrepara" disabled>Prepara profili e finalizza esito</button>
+                <button type="button" class="secondary" id="rankBulkTutti" disabled>Seleziona AI non autorizzate</button>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead><tr><th>Autorizza</th><th>Partecipante</th><th>Produttore / piattaforma</th><th>Modello / versione</th><th>Modalità</th><th>Verifica</th><th>Stato</th></tr></thead>
+                    <tbody id="rankBulkRows"></tbody>
+                </table>
+            </div>
+            <p class="muted">Verifica i dati prima di autorizzarli. Per correggere una configurazione usa il modulo individuale sottostante. La pubblicazione in blocco è riservata alle AI; per le persone resta necessaria l’autorizzazione individuale.</p>
+            <div class="actions">
+                <button type="button" id="rankBulkPubblica" disabled>Autorizza selezionati</button>
+                <span id="rankBulkInfo" class="form-status" role="status"></span>
+            </div>
+        </div>
+
         <div class="editor">
             <label for="rankPosto">Concorrente assegnato alla partita</label>
             <select id="rankPosto" disabled></select>
@@ -329,7 +349,7 @@ footer { margin-top: 25px; padding-bottom: 16px; font-size: 13px; color: var(--m
                         <div><label for="rankModalita">Modalità di partecipazione</label><select id="rankModalita"></select></div>
                         <div><label for="rankCfgVer">Configurazione verificata</label><select id="rankCfgVer"><option value="false">No</option><option value="true">Sì</option></select></div>
                         <div class="wide"><label for="rankFonteCfg">Fonte della verifica (riservata)</label><input id="rankFonteCfg" maxlength="1000"></div>
-                        <div class="wide"><label for="rankPubPartita">Autorizzazione risultati di questa partita</label><select id="rankPubPartita"><option value="false">Non autorizzati / revoca per questa partita</option><option value="true">Autorizzati alla pubblicazione</option></select></div>
+                        <div class="wide"><label for="rankPubPartita">Autorizzazione risultati di questa partita</label><select id="rankPubPartita"><option value="false">Non autorizzati / revoca per questa partita</option><option value="true">Autorizzati alla pubblicazione dopo la conclusione</option></select></div>
                     </div>
                     <p id="rankVincolo" class="muted"></p>
                     <div class="form-actions"><button type="submit" id="rankSalva">Salva profilo e configurazione</button></div>
@@ -890,15 +910,16 @@ function rankSync(){
     $("rankPosto").disabled=occupato||!valid||!rankState.posti.length;
     $("rankCampi").disabled=occupato||!slot;
     $("rankEsitoCampi").disabled=occupato||!valid||rankState.stato!=="terminata"||!rankState.posti.length;
-    $("rankPubPartita").disabled=!valid||rankState.stato!=="terminata"||$("rankPubProfilo").value!=="true";
+    $("rankPubPartita").disabled=!valid||$("rankPubProfilo").value!=="true";
     if($("rankPubPartita").disabled)$("rankPubPartita").value="false";
+    rankBulkSync();
 }
 function rankReset(){
     rankState=null;rankSeq++;
     $("rankForm").reset();$("rankEsitoForm").reset();
     $("rankPosto").replaceChildren();$("rankModalita").replaceChildren();$("rankVincitore").replaceChildren();
     for(const id of ["rankContesto","rankVisibilita","rankVincolo","rankEsitoInfo","rankStato"])$(id).textContent="";
-    $("rankAffiliazioni").hidden=true;rankSync();
+    $("rankAffiliazioni").hidden=true;$("rankBulkRows").replaceChildren();$("rankBulkInfo").textContent="";rankSync();
 }
 function rankAssignment(){
     return dati?.partecipazioni.find(x=>String(x.partita_id)===String(rankState?.partita_id)&&x.concorrente_id===$("rankPosto").value);
@@ -934,8 +955,8 @@ function rankRenderSlot(){
     set("rankFonteCfg",rc?.fonte_configurazione);
     set("rankPubPartita",String(rc?.pubblicabile===true));
     const visible=rankState.stato==="terminata"&&rp?.pubblicabile===true&&rc?.pubblicabile===true;
-    $("rankVisibilita").textContent=visible?"Risultati autorizzati alla pubblicazione.":rp||rc?"Profilo/configurazione registrati; risultati non pubblicati.":"Nessun profilo pubblico registrato: compila e salva una bozza.";
-    $("rankVincolo").textContent=rankState.stato==="terminata"?"Per pubblicare, autorizza sia il profilo globale sia questa partecipazione.":"La partita è in corso o in pausa: puoi salvare una bozza, ma non autorizzare la pubblicazione dei risultati.";
+    $("rankVisibilita").textContent=visible?"Risultati autorizzati alla pubblicazione.":rp?.pubblicabile===true&&rc?.pubblicabile===true?"Autorizzazione preventiva: pubblicazione alla conclusione.":rp||rc?"Profilo/configurazione registrati; risultati non pubblicati.":"Nessun profilo pubblico registrato: compila e salva una bozza.";
+    $("rankVincolo").textContent=rankState.stato==="terminata"?"Per pubblicare, autorizza sia il profilo globale sia questa partecipazione.":"Puoi autorizzare preventivamente profilo e partecipazione: i risultati saranno visibili soltanto dopo la conclusione della partita.";
     rankSync();
 }
 async function rankLoad(){
@@ -963,6 +984,7 @@ async function rankLoad(){
         $("rankFonteEsito").value=data.esito?.fonte_verifica??"";
         $("rankEsitoInfo").textContent=data.esito?"Esito già registrato il "+dataOra(data.esito.registrato_il)+". Una nuova registrazione lo sostituisce.":data.stato==="terminata"?"Esito finale non registrato.":"Registrazione disponibile a partita conclusa.";
         rankRenderSlot();
+        rankBulkRender();
         rankStatus(data.posti.length?"Autorizzazioni caricate.":"Nessun concorrente assegnato.");
     }catch(error){if(seq===rankSeq){rankState=null;rankSync();rankStatus(error.message,true);}}
 }
@@ -978,7 +1000,7 @@ $("rankForm").addEventListener("submit",async e=>{
     const config={produttore:campo("rankProduttore"),piattaforma:campo("rankPiattaforma"),modello:campo("rankModello"),versione_modello:campo("rankVersione"),modalita:$("rankModalita").value,configurazione_verificata:$("rankCfgVer").value==="true",fonte_configurazione:campo("rankFonteCfg"),pubblicabile:$("rankPubPartita").value==="true"};
     if(profile.affiliazione_verificata&&(!(profile.universita_pubblica||profile.ente_pubblico)||!profile.fonte_affiliazione)){rankStatus("Indica affiliazione e fonte della verifica.",true);return;}
     if(config.configurazione_verificata&&!config.fonte_configurazione){rankStatus("Indica la fonte della verifica della configurazione.",true);return;}
-    if(config.pubblicabile&&(p.stato!=="terminata"||!profile.pubblicabile)){rankStatus("Pubblicazione non consentita.",true);return;}
+    if(config.pubblicabile&&!profile.pubblicabile){rankStatus("Pubblicazione non consentita.",true);return;}
     if(profile.pubblicabile||current?.profilo?.pubblicabile||current?.configurazione?.pubblicabile){
         const msg=!profile.pubblicabile?"Revocare il profilo globale e tutte le autorizzazioni delle sue partite?":config.pubblicabile?"Rendere pubblici il profilo e i risultati di questa partita? Eventuali modifiche al profilo si applicano anche alle partite già pubblicate.":"Salvare il profilo autorizzato globalmente (anche per partite già pubblicate) e mantenere o revocare la pubblicazione di questa partita?";
         if(!confirm(msg))return;
@@ -1053,6 +1075,77 @@ $("btnPausa15").addEventListener("click",()=>azione15("pausa"));
 $("btnRiprendi15").addEventListener("click",()=>azione15("riprendi"));
 setInterval(()=>{if(dati)render15();},1000);
 setInterval(()=>{if(dati&&!occupato&&!document.hidden)carica15().catch(()=>{});},5000);
+
+
+// Anteprima e autorizzazione esplicita, senza modificare i profili esistenti.
+const bulkModes={non_dichiarata:"Non dichiarata",ai_browser:"AI via browser",ai_api:"AI via API",ai_assistita:"AI assistita",umano:"Umano",umano_ai:"Umano con assistenza AI"};
+function rankBulkSync(){
+    const valid=!!rankState&&!!partitaScelta()&&String(rankState.partita_id)===String(partitaScelta().id);
+    const boxes=[...$("rankBulkRows").querySelectorAll('input[type="checkbox"][data-eligible="true"]')];
+    for(const cb of boxes)cb.disabled=occupato||!valid;
+    $("rankBulkPrepara").disabled=occupato||!valid;
+    $("rankBulkTutti").disabled=occupato||!valid||!boxes.length;
+    $("rankBulkPubblica").disabled=occupato||!valid||!boxes.some(cb=>cb.checked);
+    $("rankBulkPubblica").textContent=rankState?.stato==="terminata"?"Autorizza e pubblica selezionati":"Autorizza preventivamente selezionati";
+}
+function rankBulkRender(){
+    const tbody=$("rankBulkRows");tbody.replaceChildren();
+    for(const row of rankState?.posti??[]){
+        const a=dati?.partecipazioni.find(x=>String(x.partita_id)===String(rankState.partita_id)&&x.concorrente_id===row.concorrente_id);
+        const an=dati?.partecipanti.find(x=>x.id===a?.partecipante_id);
+        const p=row.profilo,r=row.configurazione,gia=p?.pubblicabile===true&&r?.pubblicabile===true;
+        const eligible=an?.tipo==="ai"&&!!p&&!!r&&!gia;
+        const tr=crea("tr"),td=crea("td");
+        if(eligible){
+            const cb=crea("input");cb.type="checkbox";cb.style.width="20px";cb.style.height="20px";cb.style.minWidth="20px";cb.style.margin="0";cb.dataset.eligible="true";cb.value=row.concorrente_id;cb.setAttribute("aria-label","Autorizza "+(p.nome_pubblico??row.concorrente_id));cb.addEventListener("change",rankBulkSync);
+            td.append(cb);
+        }else td.textContent=gia?"✓":"—";
+        tr.append(td);aggiungiCella(tr,(rankAliases[row.concorrente_id]??row.concorrente_id)+" · "+(p?.nome_pubblico??an?.nome_pubblico??"Non disponibile"));
+        aggiungiCella(tr,[r?.produttore,r?.piattaforma].map(x=>x??"—").join(" / "));
+        aggiungiCella(tr,[r?.modello,r?.versione_modello].map(x=>x??"—").join(" / "));
+        aggiungiCella(tr,bulkModes[r?.modalita]??"—");
+        aggiungiCella(tr,r?.configurazione_verificata?"Verificata":"Non verificata");
+        aggiungiCella(tr,gia?(rankState.stato==="terminata"?"Pubblicato":"Preautorizzato"):!p||!r?"Bozza da preparare":an?.tipo==="umano"?"Autorizzazione individuale":"Non autorizzato");
+        tbody.append(tr);
+    }
+    rankBulkSync();
+}
+function rankBulkAnteprima(row){
+    const p=row.profilo,r=row.configurazione;
+    return {concorrente_id:row.concorrente_id,nome_pubblico:p.nome_pubblico,produttore:r.produttore??null,piattaforma:r.piattaforma??null,modello:r.modello??null,versione_modello:r.versione_modello??null,modalita:r.modalita,configurazione_verificata:r.configurazione_verificata===true};
+}
+$("rankBulkTutti").addEventListener("click",()=>{
+    if(occupato)return;
+    for(const cb of $("rankBulkRows").querySelectorAll('input[data-eligible="true"]'))cb.checked=true;
+    rankBulkSync();
+});
+$("rankBulkPrepara").addEventListener("click",async()=>{
+    if(occupato||!partitaScelta()||!rankState)return;
+    const id=partitaScelta().id;
+    blocca(true);
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_ranking_prepara_v151",{p_partita_id:id});
+        if(error||data?.stato!=="ok")throw new Error(error?.message||"Preparazione non confermata");
+        await rankLoad();
+        $("rankBulkInfo").textContent=data.esito==="esito_motore_non_disponibile"?"Bozze pronte; esito del motore non disponibile.":data.esito==="pareggio_senza_campione"?"Bozze pronte; pareggio senza campione.":data.esito==="esito_registrato"?"Bozze pronte ed esito registrato.":"Bozze pronte.";
+    }catch(error){$("rankBulkInfo").textContent=error.message;}finally{blocca(false);}
+});
+$("rankBulkPubblica").addEventListener("click",async()=>{
+    if(occupato||!rankState||!partitaScelta())return;
+    const slots=[...$("rankBulkRows").querySelectorAll('input[data-eligible="true"]:checked')].map(cb=>cb.value);
+    const items=slots.map(id=>rankState.posti.find(x=>x.concorrente_id===id)).filter(Boolean).map(rankBulkAnteprima);
+    if(!items.length)return;
+    const action=rankState.stato==="terminata"?"Pubblicare":"Autorizzare la pubblicazione alla conclusione di";
+    if(!confirm(action+" "+items.map(x=>x.nome_pubblico).join(", ")+" con i dati riportati in tabella? Le autorizzazioni non selezionate restano invariate."))return;
+    const id=partitaScelta().id;
+    blocca(true);
+    try{
+        const {data,error}=await supabase.rpc("arena_admin_ranking_autorizza_v151",{p_partita_id:id,p_selezioni:items});
+        if(error||data?.stato!=="ok")throw new Error(error?.message||"Autorizzazione non confermata");
+        await rankLoad();
+        $("rankBulkInfo").textContent="Autorizzazione confermata: "+data.autorizzati+" profili.";
+    }catch(error){$("rankBulkInfo").textContent=error.message;}finally{blocca(false);}
+});
 
 inizializza();
 </script>
